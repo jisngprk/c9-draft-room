@@ -27,7 +27,8 @@
     <li>Pick the opponent — check the tendency table for what they actually play.</li>
     <li>Take the top-3 bans — each one cites its pick rate, win rate and 95% confidence interval.</li>
     <li>Mark Game 1 picks in the Fearless simulator — it warns you before a role runs dry in Games 3–5.</li>
-    <li>Copy the anti-strat briefing — a one-page plan with the numbers behind every line.</li>
+    <li>Copy the anti-strat briefing — a one-page plan with the numbers behind every line, or Print / Save as PDF for a handout.</li>
+    <li>Planning a run? Check §7 — opponents ranked hardest-first, with shared bans that buy value against the whole field — and §8 for the per-game macro timeline.</li>
   </ol>
 </section>
 
@@ -50,20 +51,44 @@
 
 <section class="card">
   <h2>4 · Fearless Draft simulator</h2>
-  <p class="hint">Pick a game tab, then click the champions picked in that game (both teams — Fearless bans a champion for the whole series once anyone picks it). Picked champions are unavailable in later games.</p>
+  <p class="hint">Pick a game tab, choose whose pick you're marking (ours / theirs — Fearless bans a champion for the whole series once anyone picks it), then click the champions picked in that game. Picked champions are unavailable in later games. The series win heuristic below moves only as the opponent's comfort pool is exhausted — it says nothing about our own picks' quality (heuristic, not a model).</p>
   <div id="gameTabs" class="tabs" role="tablist"></div>
+  <div id="sideTabs" class="tabs" role="tablist">
+    <button id="sideOurs" type="button">Our picks</button>
+    <button id="sideTheirs" type="button" class="active">Their picks</button>
+  </div>
   <div id="champGrid" class="grid"></div>
   <p id="fearlessOut"></p>
   <p id="saveList"></p>
+  <p id="seriesWin"></p>
+  <div id="seriesDetail"></div>
   <button id="resetFearless" type="button">Reset series</button>
 </section>
 
-<section class="card">
+<section class="card" id="briefingCard">
   <h2>5 · Anti-strat briefing (briefing generator)</h2>
-  <pre id="briefing"></pre>
+  <div id="briefingHtml" class="briefing"></div>
+  <pre id="briefing" hidden></pre>
   <button id="copyBrief" type="button">Copy briefing</button>
   <button id="dlBrief" type="button">Download briefing (.md)</button>
+  <button id="printBrief" type="button">Print / Save as PDF</button>
   <p id="copyStatus" aria-live="polite"></p>
+  <p class="hint">Print / Save as PDF opens your browser's print dialog — choose "Save as PDF" for a one-page coach handout. The printed briefing and the .md download are built from the same numbers, so they always agree.</p>
+</section>
+
+<section class="card" id="seriesCard">
+  <h2>7 · Series view — the whole field, not one opponent</h2>
+  <p class="hint">Planning a tournament run? Difficulty is a transparent heuristic (average comfort of an opponent's top-3 picks × 100, 0–100) — it ranks opponents against each other, not a win probability. A <strong>shared ban</strong> is a champion in two or more opponents' top-3 ban lists: banning it buys value against the whole field.</p>
+  <div id="seriesView"></div>
+  <p id="sharedBans"></p>
+</section>
+
+<section class="card" id="timelineCard">
+  <h2>8 · Macro timeline — first objectives, game by game</h2>
+  <p class="hint">Per-game sequence from the 12 sample games (3 series): who took first Herald / Dragon / Blood in each game, who won, and how long it lasted. This is a per-game sequence, <strong>not</strong> a minute-by-minute timeline — the data carries no objective timestamps, so none are invented. Avg duration and the longest first-Herald streak are computed from the same 12 games.</p>
+  <div id="timelineView"></div>
+  <p id="timelineSummary"></p>
+  <p class="hint">SAMPLE DATA — synthetic demo games. For real GRID matches, <code>node grid/aggregate.js</code> now also writes <code>grid/output/timeline.json</code> in this same shape; a per-game GRID import into the app is not built yet.</p>
 </section>
 
 <section class="card">
@@ -94,9 +119,12 @@
   var D = window.C9_DRAFT_DATA, A = window.C9_DRAFT;
   var oppSel = document.getElementById("opp");
   var gameSel = document.getElementById("game");
-  // pickedByGame[gameIndex] = champions picked in that game (both teams).
-  var pickedByGame = [[], [], [], [], []];
+  // pickedByGame[gameIndex] = {ours: [...], theirs: [...]} — both teams'
+  // picks in that game (v0.4). A pick by either side removes the champion
+  // from the pool for later games (Fearless rule).
+  var pickedByGame = [{ ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }];
   var currentGame = 0;
+  var pickSide = "theirs";
   var currentOpp = D.opponents[0];
   var dataSource = "sample";
 
@@ -163,40 +191,139 @@
       gaps[gaps.length - 1].role + " (" + gaps[gaps.length - 1].avgComfort.toFixed(2) +
       "). Draft into the weak side; don't mirror their strength." : "";
     document.getElementById("briefing").textContent = A.antiStrat(opp, pickedByGame);
+    renderBriefing(opp, pickedByGame);
+    renderSeries();
+    renderTimeline();
     renderFearless();
+  }
+  // Structured briefing (v0.3): same numbers as the .md text, rendered as
+  // a printable document — title, top-pick comfort bars, numbered sections.
+  function renderBriefing(opp, pickedByGame) {
+    var bs = A.briefingSections(opp, pickedByGame);
+    var host = document.getElementById("briefingHtml"); host.innerHTML = "";
+    var h = document.createElement("h3"); h.textContent = bs.title; host.appendChild(h);
+    var meta = document.createElement("p"); meta.className = "hint"; meta.textContent = bs.meta; host.appendChild(meta);
+    var mac = document.createElement("p"); mac.textContent = bs.macroLine; host.appendChild(mac);
+    if (bs.evidenceNote) { var ev = document.createElement("p"); ev.className = "warn"; ev.textContent = "Evidence note: " + bs.evidenceNote; host.appendChild(ev); }
+    var tp = document.createElement("h4"); tp.textContent = "Top comfort picks"; host.appendChild(tp);
+    bs.topPicks.forEach(function (p) {
+      host.appendChild(macroBar(p.name + " (" + p.role + ")", p.comfort));
+      var d = document.createElement("p"); d.className = "hint";
+      d.textContent = "Comfort " + p.comfort.toFixed(2) + " · pick rate " + A.pct(p.pickRate) +
+        " · win rate " + A.pct(p.winRate) + " (" + p.wins + "/" + p.picks +
+        ", 95% Wilson CI " + A.pct(p.wilsonLow) + "–" + A.pct(p.wilsonHigh) + ")";
+      host.appendChild(d);
+    });
+    bs.sections.forEach(function (s) {
+      var sh = document.createElement("h4"); sh.textContent = s.n + ". " + s.heading; host.appendChild(sh);
+      var p = document.createElement("p"); p.textContent = s.text; host.appendChild(p);
+    });
+    var sw = document.createElement("p"); sw.textContent = "Series heuristic: " + bs.seriesWin.winPct +
+      "% series win chance (heuristic, not a model) — " + bs.seriesWin.explanation; host.appendChild(sw);
+    var ft = document.createElement("p"); ft.className = "hint"; ft.textContent = bs.footer; host.appendChild(ft);
+    var src = document.createElement("p"); src.className = "hint";
+    src.textContent = (dataSource === "sample" ? "SAMPLE DATA — synthetic demo numbers. " : "") +
+      "C9 Draft Room v" + A.version + " · Generated " + new Date().toLocaleDateString();
+    host.appendChild(src);
+  }
+  // Series view (v0.3): all opponents ranked hardest-first + shared bans.
+  function renderSeries() {
+    var cmp = A.compareOpponents(D.opponents);
+    var host = document.getElementById("seriesView"); host.innerHTML = "";
+    var table = document.createElement("table");
+    table.innerHTML = "<thead><tr><th>Opponent</th><th>Games</th><th>Top pick</th><th>Difficulty*</th><th>Weakest role</th><th>Macro lean</th></tr></thead>";
+    var tb = document.createElement("tbody");
+    cmp.summaries.forEach(function (s) {
+      var tr = document.createElement("tr");
+      tr.innerHTML = "<td>" + s.name + "</td><td>" + s.games + "</td><td>" + s.topPick +
+        " (" + s.topComfort.toFixed(2) + ")</td><td><strong>" + s.difficulty.toFixed(1) +
+        "</strong></td><td>" + s.weakestRole + "</td><td>" + s.macroLean + "</td>";
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb); host.appendChild(table);
+    var note = document.createElement("p"); note.className = "hint";
+    note.textContent = "*Difficulty = average comfort of top-3 picks × 100 (heuristic ranking, not a win probability).";
+    host.appendChild(note);
+    document.getElementById("sharedBans").textContent = cmp.sharedBans.length ?
+      "Shared bans (top-3 vs 2+ opponents — highest-leverage bans for a run): " +
+      cmp.sharedBans.map(function (s) { return s.name + " (" + s.role + ", vs " + s.opponents.join(" + ") + ")"; }).join(" · ") + "." :
+      "No shared bans in the current field — each opponent's top-3 ban list is different, so bans must be tailored per series.";
+  }
+  // Macro timeline (v0.4): per-game first-objective sequence from the
+  // embedded sample timeline (data.js). Short team names keep the chips readable.
+  function shortTeam(name) { return name.replace(" (sample)", "").replace(" City", ""); }
+  function renderTimeline() {
+    var host = document.getElementById("timelineView"); if (!host) return;
+    host.innerHTML = "";
+    var games = D.timeline || [];
+    if (!games.length) { host.textContent = "No timeline data."; return; }
+    var maxDur = 0; games.forEach(function (g) { if (g.durationMin > maxDur) maxDur = g.durationMin; });
+    games.forEach(function (g) {
+      var row = document.createElement("div"); row.className = "tl-row";
+      var lab = document.createElement("span"); lab.className = "tl-label";
+      lab.textContent = g.label + " · " + shortTeam(g.teamA) + " vs " + shortTeam(g.teamB);
+      row.appendChild(lab);
+      [["Herald", g.firstHerald], ["Dragon", g.firstDragon], ["Blood", g.firstBlood]].forEach(function (pair) {
+        var chip = document.createElement("span"); chip.className = "tl-chip";
+        chip.textContent = pair[0] + ": " + (pair[1] ? shortTeam(pair[1]) : "—");
+        row.appendChild(chip);
+      });
+      var win = document.createElement("span"); win.className = "tl-chip tl-win";
+      win.textContent = "Winner: " + shortTeam(g.winner);
+      row.appendChild(win);
+      var dur = document.createElement("span"); dur.className = "bar-track tl-dur";
+      var fill = document.createElement("div"); fill.className = "bar-fill";
+      fill.style.width = (maxDur ? Math.round(g.durationMin / maxDur * 100) : 0) + "%";
+      dur.appendChild(fill); row.appendChild(dur);
+      var dv = document.createElement("span"); dv.className = "bar-val"; dv.textContent = g.durationMin + "m";
+      row.appendChild(dv);
+      host.appendChild(row);
+    });
+    var s = A.timelineSummary(games);
+    var fmt = function (obj) { return Object.keys(obj).map(function (k) { return shortTeam(k) + " " + obj[k]; }).join(" · ") || "—"; };
+    document.getElementById("timelineSummary").textContent =
+      s.total + " games · avg " + s.avgDurationMin + " min · wins: " + fmt(s.wins) +
+      " · first Herald: " + fmt(s.firstHerald) + " · first Dragon: " + fmt(s.firstDragon) +
+      " · longest first-Herald streak: " + (s.longestHeraldStreak.team ? shortTeam(s.longestHeraldStreak.team) + " ×" + s.longestHeraldStreak.streak : "—") + ".";
   }
   function renderFearless() {
     var tabs = document.getElementById("gameTabs"); tabs.innerHTML = "";
     for (var g = 0; g < 5; g++) {
       (function (gi) {
         var b = document.createElement("button");
-        b.type = "button"; b.textContent = "Game " + (gi + 1) + " (" + pickedByGame[gi].length + " picks)";
+        b.type = "button"; b.textContent = "Game " + (gi + 1) + " (" + pickedByGame[gi].ours.length + pickedByGame[gi].theirs.length + " picks)";
         b.className = gi === currentGame ? "active" : "";
         b.onclick = function () { currentGame = gi; gameSel.value = String(gi + 1); renderFearless(); };
         tabs.appendChild(b);
       })(g);
     }
+    document.getElementById("sideOurs").className = pickSide === "ours" ? "active" : "";
+    document.getElementById("sideTheirs").className = pickSide === "theirs" ? "active" : "";
     var grid = document.getElementById("champGrid"); grid.innerHTML = "";
     var usedEverywhere = {};
-    pickedByGame.forEach(function (game) { game.forEach(function (n) { usedEverywhere[n] = true; }); });
+    pickedByGame.forEach(function (game) { game.ours.forEach(function (n) { usedEverywhere[n] = "ours"; }); game.theirs.forEach(function (n) { usedEverywhere[n] = "theirs"; }); });
     D.champions.forEach(function (c) {
       var b = document.createElement("button");
       b.type = "button"; b.textContent = c.name + " (" + c.role + ")";
-      var inCurrent = pickedByGame[currentGame].indexOf(c.name) >= 0;
-      b.className = inCurrent ? "picked" : (usedEverywhere[c.name] ? "used" : "");
-      b.title = inCurrent ? "Picked in Game " + (currentGame + 1) + " — click to remove" :
-        usedEverywhere[c.name] ? "Already picked in an earlier game — unavailable" : "Click to mark picked in Game " + (currentGame + 1);
+      var inCurrentOurs = pickedByGame[currentGame].ours.indexOf(c.name) >= 0;
+      var inCurrentTheirs = pickedByGame[currentGame].theirs.indexOf(c.name) >= 0;
+      b.className = inCurrentOurs ? "picked-ours" : inCurrentTheirs ? "picked-theirs" : (usedEverywhere[c.name] ? "used" : "");
+      b.title = inCurrentOurs ? "Our pick in Game " + (currentGame + 1) + " — click to remove" :
+        inCurrentTheirs ? "Their pick in Game " + (currentGame + 1) + " — click to remove" :
+        usedEverywhere[c.name] ? "Already picked in an earlier game — unavailable" : "Click to mark as " + (pickSide === "ours" ? "our" : "their") + " pick in Game " + (currentGame + 1);
       b.onclick = function () {
-        var arr = pickedByGame[currentGame];
+        var game = pickedByGame[currentGame];
+        var arr = pickSide === "ours" ? game.ours : game.theirs;
+        var other = pickSide === "ours" ? game.theirs : game.ours;
         var i = arr.indexOf(c.name);
         if (i >= 0) arr.splice(i, 1);
-        else if (!usedEverywhere[c.name]) arr.push(c.name);
+        else if (other.indexOf(c.name) < 0 && !usedEverywhere[c.name]) arr.push(c.name);
         render();
       };
       grid.appendChild(b);
     });
     var st = A.fearlessState(pickedByGame);
-    document.getElementById("fearlessOut").textContent = "Used: " + st.usedCount + " · Remaining pool: " + st.remainingCount +
+    document.getElementById("fearlessOut").textContent = "Used: " + st.usedCount + " (ours " + st.oursCount + " · theirs " + st.theirsCount + ") · Remaining pool: " + st.remainingCount +
       " champions (" + Object.keys(st.byRole).map(function (r) { return r + " " + st.byRole[r]; }).join(" · ") + ")." +
       (st.warning ? " ⚠ " + st.warning : "");
     var plan = A.fearlessPlan(currentOpp, pickedByGame);
@@ -204,6 +331,28 @@
       "Save / deny for Games 3–5 — their best still-available picks: " +
       plan.saveList.map(function (s) { return s.name + " (" + s.role + ", comfort " + s.comfort.toFixed(2) + ")"; }).join(" · ") + "." :
       "Their whole comfort pool is already used — press the advantage.";
+    var fs = A.fearlessSeries(currentOpp, pickedByGame);
+    document.getElementById("seriesWin").textContent = "Series win heuristic: " + fs.finalWinPct +
+      "% (heuristic, not a model) — " + fs.detail.explanation;
+    var det = document.getElementById("seriesDetail"); det.innerHTML = "";
+    if (fs.games.length) {
+      var table = document.createElement("table");
+      table.innerHTML = "<thead><tr><th>Game</th><th>Ours</th><th>Theirs</th><th>Pool left</th><th>Their best remaining</th><th>Series win*</th></tr></thead>";
+      var tb = document.createElement("tbody");
+      fs.games.forEach(function (row) {
+        var tr = document.createElement("tr");
+        tr.innerHTML = "<td>Game " + row.game + "</td><td>" + (row.ours.join(", ") || "—") +
+          "</td><td>" + (row.theirs.join(", ") || "—") + "</td><td>" + row.poolRemaining +
+          (row.thinRoles.length ? " ⚠ " + row.thinRoles.join(", ") : "") + "</td><td>" +
+          (row.opponentBestRemaining ? row.opponentBestRemaining.name + " (" + row.opponentBestRemaining.role + ", " + row.opponentBestRemaining.comfort.toFixed(2) + ")" : "—") +
+          "</td><td><strong>" + row.seriesWinPct.toFixed(1) + "%</strong></td>";
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb); det.appendChild(table);
+      var note = document.createElement("p"); note.className = "hint";
+      note.textContent = "*Series win = 50% + 50 × opponent top-3 comfort exhausted (heuristic, not a model).";
+      det.appendChild(note);
+    }
   }
   function setDataSource(label) {
     dataSource = label;
@@ -211,9 +360,12 @@
   }
   oppSel.onchange = function () { currentOpp = A.findOpponent(oppSel.value); render(); };
   gameSel.onchange = function () { currentGame = parseInt(gameSel.value, 10) - 1; renderFearless(); };
-  document.getElementById("resetFearless").onclick = function () { pickedByGame = [[], [], [], [], []]; render(); };
+  document.getElementById("sideOurs").onclick = function () { pickSide = "ours"; renderFearless(); };
+  document.getElementById("sideTheirs").onclick = function () { pickSide = "theirs"; renderFearless(); };
+  document.getElementById("resetFearless").onclick = function () { pickedByGame = [{ ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }]; render(); };
   document.getElementById("copyBrief").onclick = function () {
-    var text = document.getElementById("briefing").textContent;
+    // Copy the canonical .md text (same numbers as the structured view).
+    var text = A.antiStrat(currentOpp, pickedByGame);
     var st = document.getElementById("copyStatus");
     function done(msg) { st.textContent = msg; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -223,25 +375,25 @@
   };
   function fallbackCopy(text, done) {
     // Clipboard API unavailable (e.g. file:// or non-secure context):
-    // select the briefing text so the user can copy it manually.
-    var pre = document.getElementById("briefing");
-    try {
-      var range = document.createRange(); range.selectNodeContents(pre);
-      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
-      document.execCommand("copy");
-      done("Briefing selected — press Ctrl/Cmd+C to copy (clipboard API unavailable here).");
-    } catch (e) { done("Copy failed here — use Download briefing (.md) instead."); }
+    // select the briefing text in a temp textarea for manual copy.
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done("Briefing selected — press Ctrl/Cmd+C to copy (clipboard API unavailable here)."); }
+    catch (e) { done("Copy failed here — use Download briefing (.md) instead."); }
+    document.body.removeChild(ta);
   }
   document.getElementById("dlBrief").onclick = function () {
-    var blob = new Blob([document.getElementById("briefing").textContent], { type: "text/markdown" });
+    var blob = new Blob([A.antiStrat(currentOpp, pickedByGame)], { type: "text/markdown" });
     var a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = "c9-draft-briefing.md"; a.click();
   };
+  document.getElementById("printBrief").onclick = function () { window.print(); };
   function applyImported(opponents, label) {
     D.opponents = opponents;
     oppOptions();
     currentOpp = opponents[0];
-    pickedByGame = [[], [], [], [], []];
+    pickedByGame = [{ ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }, { ours: [], theirs: [] }];
     setDataSource(label);
     render();
   }

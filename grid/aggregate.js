@@ -1,16 +1,18 @@
-// GRID aggregation CLI — C9 Draft Room v0.2.0
+// GRID aggregation CLI — C9 Draft Room v0.4.0
 // Turns raw match records (GRID starter shape, adapted — see grid/README.md)
-// into the aggregate CSVs the browser app imports.
+// into the aggregate CSVs the browser app imports, plus a per-game macro
+// timeline JSON (macroTimeline() shape) for the app's §8 chart.
 //
 // Usage:
 //   node grid/aggregate.js --input grid/sample-matches.json
 //   node grid/aggregate.js --input <matches.json|matches.jsonl> \
 //       --out-csv grid/output/aggregates.csv \
 //       --out-macro grid/output/macro.csv \
-//       --out-json grid/output/opponents.json
+//       --out-json grid/output/opponents.json \
+//       --out-timeline grid/output/timeline.json
 //
 // Input: a JSON array, or JSONL (one match object per line).
-// Output: team,champion,picks,bans,wins,games CSV + macro CSV + opponents JSON.
+// Output: team,champion,picks,bans,wins,games CSV + macro CSV + opponents JSON + timeline JSON.
 // No dependencies. Raw GRID files must never be committed (see .gitignore).
 var fs = require("fs");
 var path = require("path");
@@ -30,6 +32,7 @@ if (!input) usage();
 var outCsv = arg("--out-csv", path.join(__dirname, "output", "aggregates.csv"));
 var outMacro = arg("--out-macro", path.join(__dirname, "output", "macro.csv"));
 var outJson = arg("--out-json", path.join(__dirname, "output", "opponents.json"));
+var outTimeline = arg("--out-timeline", path.join(__dirname, "output", "timeline.json"));
 
 var raw = fs.readFileSync(input, "utf8").trim();
 var matches;
@@ -42,10 +45,13 @@ if (!Array.isArray(matches)) { console.error("Input must be a JSON array or JSON
 
 var res = A.aggregateMatchesToCsv(matches);
 if (!res.ok) { console.error("Aggregation failed: " + res.error); process.exit(1); }
-[outCsv, outMacro, outJson].forEach(function (f) { fs.mkdirSync(path.dirname(f), { recursive: true }); });
+var tl = A.macroTimeline(matches);
+if (!tl.ok) { console.error("Timeline failed: " + tl.error); process.exit(1); }
+[outCsv, outMacro, outJson, outTimeline].forEach(function (f) { fs.mkdirSync(path.dirname(f), { recursive: true }); });
 fs.writeFileSync(outCsv, res.csv + "\n");
 fs.writeFileSync(outMacro, res.macroCsv + "\n");
 fs.writeFileSync(outJson, JSON.stringify(res.opponents, null, 2) + "\n");
+fs.writeFileSync(outTimeline, JSON.stringify(tl.games, null, 2) + "\n");
 
 console.log("GRID aggregation complete (C9 Draft Room v" + A.version + ")");
 console.log("  input:    " + input + " (" + matches.length + " match records)");
@@ -63,4 +69,5 @@ if (res.errors.length) {
 console.log("  wrote: " + outCsv);
 console.log("  wrote: " + outMacro);
 console.log("  wrote: " + outJson);
+console.log("  wrote: " + outTimeline + " (" + tl.games.length + " games)");
 console.log("Next: import " + outCsv + " (and " + outMacro + ") via the app's GRID import, or open app/index.html and use the file picker.");

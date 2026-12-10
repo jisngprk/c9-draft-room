@@ -3,7 +3,7 @@
 - **Date:** 2026-12-11 (KST). **Deadline:** 2027-01-13 (Wed) 04:00 KST — 33 days left.
 - **Prize:** $25,000 total; Category 2 winner $6,000 + GDC trip + JetBrains/GRID prizes.
 - **Project:** C9 Draft Room (Category 2, LoL Macro Scouting & Draft Management).
-- **Status:** v0.2.0 complete. No accounts created, no submission made, no payment made.
+- **Status:** v0.4.0 complete (Loop 3: Fearless depth + per-game macro timeline). No accounts created, no submission made, no payment made.
 
 ## What changed in v0.2 (vs v0.1.0)
 
@@ -209,3 +209,289 @@ was assumed fixed — each was verified by a test or a live HTTP check.
 4. Pre-submit checklist re-run: repo public, demo link live (button
    clicked on the public URL), video public, Methodology + JetBrains
    text match the repo.
+
+## LOOP 2 (2026-12-11, v0.3.0 — product depth / UX)
+
+Park instruction: every deliverable goes through ≥3 improvement loops;
+each loop evaluates, tries a different idea/approach, and a changed idea
+re-loops in that direction. Loop 1 = Phase 2 build + evaluation-loop
+fixes above. This is Loop 2.
+
+### Loop 1 evaluation — what improved, what stayed weakest
+
+Loop 1 fixed the concrete defects (Pages `/app` fetch-404 trap, "zero
+network calls" falsehood, "rule-engine agent" overstatement, +3pp → +2.6pp,
+copy-button feedback, `errors` array, dead code, stale RESEARCH.md) and
+prepared the Park-blocked items (GRID replacement procedure, Junie/Air
+record template, repo push prep). What stayed weakest per the
+independent evaluation (43/60, win likelihood 5/10):
+- **Presentation 4/10, submission readiness 4/10** — no video, no public
+  repo, no demo link. All still Park-blocked (see Park steps below).
+- **Quality of the Idea 7/10 — "the essence is still tables + template"**:
+  the briefing was a `<pre>` text blob; the app analysed one opponent at
+  a time. This is the weakness Loop 2 attacks, since it is fixable
+  without Park.
+- **Technological Implementation 8/10** — capped by no real GRID data and
+  shallow JetBrains evidence (`.idea` only). Both still Park-blocked.
+
+### Loop 2 approach — different angle from Loop 1
+
+Loop 1 was accuracy + deployment traps (Wilson CI, aggregation pipeline,
+fetch fix). Loop 2 is **product depth / UX**: make the briefing a
+document a coach can hand out, and make the app reason about a whole
+tournament field instead of one series. Two features chosen:
+
+1. **Multi-opponent series view (§7)** — `compareOpponents()`:
+   per-opponent difficulty heuristic (avg top-3 comfort × 100, ranking
+   only — Harbor City 64.9 > Northgate 60.4 > Meridian 56.4 on sample
+   data), weakest role, macro lean, plus **shared bans** (champions in
+   2+ opponents' top-3 ban lists; sample field has none — ban lists are
+   disjoint — verified by test, and the feature is built for real GRID
+   fields where overlap is the norm).
+2. **Structured briefing + Print / Save as PDF (§5)** —
+   `briefingSections()`: same numbers as `antiStrat()` rendered as a
+   document (title, top-pick comfort bars, 5 numbered sections, footer)
+   instead of a `<pre>` blob; print CSS shows only the briefing card
+   (white bg / black text) so the browser's "Save as PDF" yields a
+   one-page handout. Single-source rule: printed briefing and .md
+   download are built from the same functions, so they cannot drift —
+   pinned by test (section 1 cites Sejuani + 2.6pp in both).
+
+Files: `app/app.js` (v0.3.0: `macroLean`, `opponentSummary`,
+`compareOpponents`, `briefingSections`), `app/data.js`
+("0.3.0-sample"), `app/index.html` (§5 structured div + `#printBrief`,
+§7 series view), `app/styles.css` (`.briefing`, `.warn`, `@media print`),
+`app/tests/test_logic.js`, `README.md`, `docs/METHODOLOGY.md`,
+`docs/DEMO_SCRIPT.md` (one line: show the structured view / PDF),
+`grid/aggregate.js` (header version only).
+
+### Alternatives considered, not taken this loop
+
+- **Fearless analysis depth** (per-game pick input UI, both-sides pool
+  tracking, series win-rate heuristic display) — deferred to Loop 3; it
+  is the next-biggest product-depth lever and deserves its own loop.
+- **Per-game macro timeline chart** (first-objective timeline per game,
+  not just rates) — deferred to Loop 3; needs per-game macro data the
+  current aggregate CSVs do not carry, so it pairs with the Fearless
+  work rather than standing alone.
+
+### Verification (2026-12-11)
+
+- `node app/tests/test_logic.js` → **87 assertions, all passing**
+  (was 64; +23 new: series difficulty ranking 64.9/60.4/56.4, macro
+  lean per opponent, shared-ban empty-on-sample + synthetic overlap,
+  structured-briefing agreement with the .md briefing).
+- `node --check` on `app.js`, `data.js`, `test_logic.js` → clean.
+- HTTP smoke test (repo-root serve, 127.0.0.1:8124): `app/index.html`,
+  `styles.css`, `app.js`, `data.js`, `app/grid-output/aggregates.csv`,
+  `grid/output/aggregates.csv` all **HTTP 200**; ids `briefingHtml`,
+  `printBrief`, `seriesView`, `sharedBans`, `briefingCard`,
+  `seriesCard` all present in `index.html`.
+- Version consistency: `0.3.0` in `app.js`, `data.js`, README,
+  METHODOLOGY; no live "zero network calls" claim (only historical
+  quotes in PHASE2/EVALUATION records of the fixed finding).
+- Not verified: real-browser rendering/clicks/print dialog (no live
+  browser in this environment — parent agent to verify in a real
+  browser if needed); sample-data honesty kept everywhere (SAMPLE
+  badge, `data.js` header, briefing footer note).
+
+### Process note — Astra / Codex relay
+
+Park instruction (2026-12-11): all dev/planning/docs/competition work
+via Astra (GPT-6-Astra) xhigh; Codex CLI uses the fixed
+`~/.codex/config.toml` as-is. Loop 2 logic (app.js/data.js/index.html/
+tests) was written first; the remaining finish work (styles, docs,
+verification, this section) was relayed to Codex CLI with that config
+untouched (no `-m`/`-c` overrides). The Codex run stalled: ~17 minutes,
+0% CPU, no output and no file edits, then killed — consistent with a
+Codex CLI environment issue noted the same night on another task
+("codex-code-mode-host" file-write failure). The remainder was finished
+directly so Loop 2 would not block; config.toml was not changed. If
+Codex CLI is retried for Loop 3, verify first that a trivial Codex run
+can write a file in this environment.
+
+### Park direct steps (unchanged — agent must NOT do)
+
+1. Devpost account + Join Hackathon (JetBrains codes take ≤5 business days).
+2. Activate JetBrains trial codes in WebStorm; do one real Junie/Air
+   iteration; fill in the `AI_SHOWCASE.md` record template.
+3. Clone GRID starter repo, map to `docs/GRID_REAL_DATA.md`, aggregate,
+   verify import in the app (re-record demo numbers if they change).
+4. Create GitHub repo `jisngprk/c9-draft-room` + provide push auth → push.
+5. GitHub Pages deploy + verify the public URL + sample-aggregates button.
+6. Record + upload demo video ≤3 min, public on YouTube
+   (`docs/DEMO_SCRIPT.md` — now notes the structured briefing / PDF shot).
+7. Devpost submission before 2027-01-13 04:00 KST.
+
+### Next actions (agent) — Loop 3 direction
+
+1. **Fearless depth:** per-game pick input UI (both teams' picks per
+   game, not a single toggle list), both-sides pool tracking, series
+   win-rate heuristic display. Re-loop: if the idea changes the
+   simulator's model, rebuild the loop around the new model.
+2. **Per-game macro timeline chart:** first-objective timeline per game
+   (needs per-game macro data — extend the aggregate CSVs or a new
+   per-game import, then chart it).
+3. Swap sample data for real GRID aggregates once Park supplies them;
+   re-run tests + re-verify briefing numbers (difficulty ranking and
+   shared bans will change — update the demo script numbers).
+4. Verify the demo video against `docs/DEMO_SCRIPT.md` once Park
+   uploads it (runtime ≤2:55, public visibility).
+5. Pre-submit checklist re-run: repo public, demo link live, video
+   public, Methodology + JetBrains text match the repo.
+
+## LOOP 3 (2026-12-11, v0.4.0 — Fearless depth + macro timeline)
+
+Park instruction: every deliverable goes through ≥3 improvement loops;
+each loop evaluates, tries a different idea/approach, and a changed idea
+re-loops in that direction. Loop 2 = series view + structured printable
+briefing (v0.3.0). This is Loop 3, built on Loop 2's handover items (1)
+Fearless depth and (2) per-game macro timeline chart.
+
+### Loop 2 evaluation — what improved, what stayed weakest
+
+Loop 2 fixed the Loop 1 weakness a coach could feel in the product
+("the essence is still tables + template", Quality of the Idea 7/10):
+the briefing became a structured, printable document (same numbers as
+the .md download, pinned by test) and the app started reasoning about
+the whole field (difficulty Harbor 64.9 > Northgate 60.4 > Meridian
+56.4, shared bans). What stayed weakest after Loop 2:
+- **Presentation 4/10, submission readiness 4/10** — no video, no public
+  repo, no demo link. All still Park-blocked (see Park steps below);
+  Loop 3 cannot fix them.
+- **Technological Implementation 8/10** — capped by no real GRID data
+  and shallow JetBrains evidence (`.idea` only). Both still Park-blocked.
+- **Product depth, next layer:** the Fearless simulator was still a
+  single flat pick list per game (no side distinction, no sense of how
+  the series was trending), and macro was rates only (71% first Herald)
+  with no per-game story. That is what Loop 3 attacks.
+
+### Loop 3 approach — different angle from Loop 2
+
+Loop 2 was breadth (whole field) + document form (printable briefing).
+Loop 3 is **depth inside one series**: what happened game by game, on
+both sides of the draft, and what it means for the next game.
+
+1. **Fearless depth (§4)** — `normalizeSeriesGames()` /
+   `fearlessSeries()` / `seriesWinHeuristic()` in `app/app.js`:
+   - A series game is now `{ours: [...], theirs: [...]}` — Our picks /
+     Their picks toggle in the UI, different colours per side
+     (teal ours, pink theirs), per-side counts in the pool line
+     ("Used: 2 (ours 1 · theirs 1)"). Legacy flat `[[...]]` input still
+     works everywhere (normalised; old tests unchanged).
+   - **Series win heuristic:** 50% + 50 × (opponent top-3 comfort
+     exhausted). Northgate sample: no picks 50%, Sejuani used 51.8%,
+     Sejuani + Renekton 53.2%, top-5 comfort picks used 57.6%. Labelled
+     "heuristic, not a model" in the UI, the .md briefing and the
+     structured briefing (both built from the same function, so they
+     cannot drift). Deliberate limit, stated in the UI and METHODOLOGY:
+     it says nothing about our own picks' quality — there is no "our
+     team" tendency table, so our side is tracked only as pool usage.
+   - **Per-game breakdown table:** after each played game — pool left,
+     thin roles, opponent's best remaining comfort pick, series win at
+     that point.
+2. **Per-game macro timeline (§8)** — `macroTimeline()` /
+   `timelineSummary()` in `app/app.js`, CLI output in `grid/`:
+   - One row per game (12 sample games, 3 series): first Herald /
+     Dragon / Blood chips (who took each), winner, duration bar.
+     Summary: wins Northgate 5 · Harbor 3 · Meridian 4, first Herald
+     Northgate 6/12, first Dragon Harbor 6/12, avg 31.3 min, longest
+     first-Herald streak Northgate ×3.
+   - `node grid/aggregate.js` now also writes `grid/output/timeline.json`
+     (synced to `app/grid-output/` by `scripts/sync-grid-output.js`);
+     `app/data.js` embeds the sample timeline, verified by test to equal
+     `macroTimeline(sample-matches.json)` exactly — no hand-typed numbers.
+
+### Alternatives considered, not taken this loop
+
+- **Minute-by-minute objective timeline** (objectives plotted on a
+  clock axis) — rejected, not deferred: the data carries no objective
+  timestamps, so it would require inventing times. The chart is a
+  per-game sequence instead, and the UI + METHODOLOGY + grid README say
+  so explicitly. If real GRID data ever supplies event timestamps, this
+  becomes a real option.
+- **"Our team" tendency table / our-side skill in the series win
+  heuristic** — rejected: there is no our-team data source in the
+  product (the app scouts opponents). Inventing our-side comfort numbers
+  would be fake data. The heuristic therefore measures only opponent
+  comfort exhaustion, and says so.
+- **Per-game GRID import into the app** (timeline from real GRID matches
+  inside the UI) — deferred, not built: the CLI already emits
+  `timeline.json`, but the app's importers only take aggregates + macro
+  CSVs. It is the natural Loop 4 / post-GRID item, and needs real GRID
+  matches to be worth building (sample timeline already covers the demo).
+- **Re-running Codex CLI for the finish work** — tried and abandoned
+  (see Process note below).
+
+### Verification (2026-12-11)
+
+- `node app/tests/test_logic.js` → **135 assertions, all passing**
+  (was 87; +48 new: side normalisation, ours/theirs counts, series win
+  50 / 51.8 / 53.2 / 57.6 pinned, per-game breakdown rows, briefing
+  agreement on 51.8% in both renderings, timeline 12 games + summary
+  counts + streak ×3, embedded timeline == `macroTimeline()` output,
+  `timeline.json` bundle sync).
+- `node grid/aggregate.js --input grid/sample-matches.json` → 12
+  processed / 0 skipped / 3 teams; aggregates/macro byte-identical to
+  before (reproducibility re-confirmed); new `grid/output/timeline.json`
+  (12 games) + `app/grid-output/timeline.json` synced.
+- jsdom DOM smoke (this loop, `/tmp/c9-jsdom`, not committed): timeline
+  renders 12 rows + correct summary line; Game 1 tab + Theirs Sejuani
+  click → series win 51.8%, breakdown row appears, pool 29, briefing
+  shows 51.8%; Ours Azir click → ours 1 · theirs 1, pool 28, win
+  unchanged (Azir is not a top-3 comfort pick, so the heuristic
+  correctly does not move); Reset → back to 50%.
+- HTTP smoke test (repo-root serve, 127.0.0.1:8126): `app/index.html`,
+  `styles.css`, `app.js`, `data.js`, `app/grid-output/aggregates.csv`,
+  `macro.csv`, `timeline.json`, `grid/output/timeline.json` all
+  **HTTP 200**; ids `timelineView`, `timelineSummary`, `seriesWin`,
+  `seriesDetail`, `sideOurs`, `sideTheirs` all present in `index.html`.
+- `node --check` on `app.js`, `data.js`, `grid/aggregate.js`,
+  `scripts/sync-grid-output.js` → clean.
+- Version consistency: `0.4.0` in `app.js`, `data.js`, README,
+  METHODOLOGY, `grid/aggregate.js`; no live "zero network calls" claim.
+- Sample-data honesty kept everywhere (SAMPLE badge, `data.js` header,
+  timeline card note, briefing footer note).
+- Not verified: real-browser rendering/clicks/print dialog (no live
+  browser in this environment — parent agent to verify in a real
+  browser if needed).
+
+### Process note — Codex CLI (same failure as Loop 2)
+
+Per the task instruction, Codex CLI was probed first with the fixed
+`~/.codex/config.toml` untouched (Astra xhigh): a trivial
+`codex exec` asked to write one line to `/tmp/c9-codex-probe.txt`.
+It produced no output, wrote no file, and sat reading stdin until the
+45s timeout killed it — the same stall class as Loop 2 (~17 min, 0% CPU,
+no edits). **Loop 3 was therefore done directly, with no Codex relay.**
+`config.toml` was not changed. If Codex CLI is retried later, it needs
+an environment fix first (the failure is in the CLI/host, not the task);
+do not re-probe it inside a build loop without a timeout.
+
+### Park direct steps (unchanged — agent must NOT do)
+
+1. Devpost account + Join Hackathon (JetBrains codes take ≤5 business days).
+2. Activate JetBrains trial codes in WebStorm; do one real Junie/Air
+   iteration; fill in the `AI_SHOWCASE.md` record template.
+3. Clone GRID starter repo, map to `docs/GRID_REAL_DATA.md`, aggregate,
+   verify import in the app (re-record demo numbers if they change).
+4. Create GitHub repo `jisngprk/c9-draft-room` + provide push auth → push.
+5. GitHub Pages deploy + verify the public URL + sample-aggregates button.
+6. Record + upload demo video ≤3 min, public on YouTube
+   (`docs/DEMO_SCRIPT.md` — now notes the Fearless both-sides shot at
+   53.2% and the §8 timeline shot).
+7. Devpost submission before 2027-01-13 04:00 KST.
+
+### Next actions (agent) — Loop 4 direction (if Park says so)
+
+1. Per-game GRID timeline import into the app (once real GRID matches
+   exist): file picker for `timeline.json` / per-game CSV, §8 chart
+   re-renders from imported games instead of the sample.
+2. Swap sample data for real GRID aggregates once Park supplies them;
+   re-run tests + re-verify briefing numbers (difficulty ranking,
+   shared bans, series-win anchor values and timeline summary will all
+   change — update the demo script numbers).
+3. Verify the demo video against `docs/DEMO_SCRIPT.md` once Park
+   uploads it (runtime ≤2:55, public visibility).
+4. Pre-submit checklist re-run: repo public, demo link live, video
+   public, Methodology + JetBrains text match the repo.

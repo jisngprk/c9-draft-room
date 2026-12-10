@@ -1,6 +1,6 @@
 # Cloud9 x JetBrains: Sky's The Limit Hackathon 2026 — Research + Build Report
 
-- **조사일:** 2026-12-11 (KST). **상태:** v0.2.0 완료 — GRID 집계 파이프라인, Wilson CI, per-game Fearless, 제출 팩(`docs/`) 포함. 상세는 `PHASE2.md` 참조. (본 문서 §6의 v0.1 서술은 구버전 — 아래 표를 v0.2 기준으로 정정함.)
+- **조사일:** 2026-12-11 (KST). **상태:** v0.4.0 완료 (Loop 3) — GRID 집계 파이프라인, Wilson CI, 양측 Fearless 심화(게임별 양측 픽·시리즈 승률 휴리스틱) + 게임별 매크로 타임라인 차트, 제출 팩(`docs/`) 포함. 상세는 `PHASE2.md` 참조.
 - **우선순위:** 10개 해커톤 중 6위 (2026-12-11 00:54 Park 지시). 2차(기간 여유) 그룹.
 - **공식 페이지:** https://cloud9.devpost.com/ · 규칙: https://cloud9.devpost.com/rules ·
   제출 세부: https://cloud9.devpost.com/details/submission-specifics ·
@@ -89,8 +89,8 @@
 |---|---|
 | 공식 규칙·마감·상금·자격 검증 | ✅ 완료 (본 문서 §1–4, 출처 링크 포함) |
 | 아이디어 선정 (Cat 2) | ✅ 완료 (§5) |
-| MVP v0.1.0 → v0.2.0 `app/` (index.html + styles.css + data.js + app.js) | ✅ 완료 — v0.2: GRID 집계 CLI `grid/`, Wilson CI, per-game Fearless + save list, 매크로 바, `docs/` 제출 팩 |
-| 로직 테스트 `node app/tests/test_logic.js` | ✅ 64개 assertion 통과 (v0.1 12개 + v0.2 추가분; 평가 루프에서 ban-impact 정확값 2.6pp·에러 배열 일관성·번들 복사본 동기화 검증 5개 추가 — 2026-12-11) |
+| MVP v0.1.0 → v0.4.0 `app/` (index.html + styles.css + data.js + app.js) | ✅ 완료 — v0.4 (Loop 3): 양측 Fearless(게임별 ours/theirs 픽, 시리즈 승률 휴리스틱 50%→51.8%→57.6%), 게임별 매크로 타임라인 차트(§8, 12경기, 평균 31.3분, Herald streak ×3). v0.3: 시리즈 뷰 + 구조화 브리핑. v0.2: GRID 집계 CLI `grid/`, Wilson CI, per-game Fearless + save list, 매크로 바, `docs/` 제출 팩 |
+| 로직 테스트 `node app/tests/test_logic.js` | ✅ 135개 assertion 통과 (v0.4.0, Loop 3 기준; jsdom DOM 스모크 별도 통과 — 타임라인 12행, 양측 픽 클릭, 시리즈 승률 50%→51.8%, 리셋) |
 | README / AI_SHOWCASE.md(초안) / LICENSE(MIT) / .gitignore(GRID 원본 제외) / `.idea/misc.xml` | ✅ 완료 |
 | 실제 GRID 데이터 연동 | ⬜ 미착수 — Park 등록 후 스타터 레포 클론·집계 필요 (아래 Park 단계 참조) |
 | 공개 GitHub 레포 + 배포 데모 링크 | ⬜ 미착수 — repo는 푸시 준비 완료(`git init` + remote `https://github.com/jisngprk/c9-draft-room`, 커밋됨, 푸시 미실행 — Park의 repo 생성 + 인증 대기). 상세는 `PHASE2.md` EVALUATION LOOP 참조 |
@@ -116,8 +116,8 @@
 ## 8. 다음 개발 단계 (에이전트 작업, 우선순위순)
 
 1. GRID 집계 파이프라인: 스타터 레포 구조 확인 → `team,champion,picks,bans,wins,games` 집계 스크립트 작성 → 샘플 데이터와 교체 검증 (Park 등록 후).
-2. Fearless 시뮬레이터 고도화: Game별 픽 입력 UI(현재는 시리즈 전체 픽 토글), C9 대 상대 양측 풀 추적, 시리즈 승률 휴리스틱 표시.
-3. 매크로 타임라인 시각화: 첫 오브젝트·정글 동선 타임라인 차트 (현재는 텍스트 요약만).
+2. Fearless 시뮬레이터 고도화: ✅ v0.4.0 완료 — Game별 양측 픽 입력 UI(ours/theirs 토글), 양측 풀 추적(ours/theirs 카운트), 시리즈 승률 휴리스틱 표시(50% + 50×상대 top-3 comfort 소진).
+3. 매크로 타임라인 시각화: ✅ v0.4.0 완료 — 게임별 첫 오브젝트 타임라인 차트(§8). 단, 분 단위 타임라인은 불가 — 오브젝트 타임스탬프가 데이터에 없어 게임별 시퀀스만 표시하고 UI·문서에 명시함. 실제 GRID 타임라인의 앱 내 임포트는 미구현(CLI는 `grid/output/timeline.json` 생성).
 4. 데모 영상 스크립트 초안 작성 (3분 구성: 문제 20초 → 성향 40초 → Fearless 40초 → 브리핑 40초 → JetBrains/GRID 40초).
 5. 제출용 Methodology + Devpost 설명 문안 초안 작성 (영문).
 

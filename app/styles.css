@@ -15,6 +15,15 @@ button:hover { filter: brightness(1.1); }
 .grid { display: flex; flex-wrap: wrap; gap: 6px; }
 .grid button { background: #222c38; color: #e8ecf1; font-weight: 400; }
 .grid button.picked { background: #c8005a; color: #fff; text-decoration: line-through; }
+/* v0.4: Fearless both-sides picks — ours (teal) vs theirs (pink) */
+.grid button.picked-ours { background: #00c8c8; color: #062a2a; font-weight: 600; text-decoration: line-through; }
+.grid button.picked-theirs { background: #c8005a; color: #fff; text-decoration: line-through; }
+/* v0.4: macro timeline rows */
+.tl-row { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 6px 0; font-size: .92rem; }
+.tl-label { width: 190px; color: #9aa7b4; flex-shrink: 0; }
+.tl-chip { background: #222c38; padding: 2px 8px; border-radius: 10px; font-size: .85rem; white-space: nowrap; }
+.tl-chip.tl-win { background: #3a2b00; color: #ffd866; }
+.tl-dur { flex: 1; min-width: 60px; }
 pre { white-space: pre-wrap; background: #0e1116; padding: 12px; border-radius: 8px; border: 1px solid #2a3340; }
 footer { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; color: #9aa7b4; font-size: .85rem; }
 /* v0.2: macro timeline bars */
@@ -37,4 +46,26 @@ label { display: inline-block; margin-right: 12px; }
   .bar-label { width: 96px; }
   table { font-size: .82rem; }
   th, td { padding: 4px 5px; }
+}
+/* v0.3: structured briefing + series view */
+.briefing h3 { font-size: 1.1rem; margin: 4px 0 6px; }
+.briefing h4 { font-size: .98rem; margin: 14px 0 4px; }
+.briefing p { margin: 4px 0; }
+.briefing .bar-row { margin: 4px 0 0; }
+.warn { color: #ffd866; }
+#seriesView table { margin-top: 8px; }
+/* v0.3: print — briefing only, as a one-page coach handout (Save as PDF). */
+@media print {
+  body { background: #fff; color: #000; }
+  header { background: #fff; border-bottom: 2px solid #000; padding: 12px 0; }
+  header .sub { display: none; }
+  .badge { background: #fff; color: #000; border: 1px solid #000; }
+  main { max-width: none; padding: 0; }
+  main section.card:not(#briefingCard), footer, button { display: none !important; }
+  #briefingCard { border: none; padding: 0; background: #fff; }
+  #briefingCard h2, .briefing h3, .briefing h4 { color: #000; }
+  .briefing .hint { color: #333; }
+  .briefing .warn { color: #000; }
+  .briefing .bar-track { border: 1px solid #000; background: #fff; }
+  .briefing .bar-fill { background: #000; }
 }

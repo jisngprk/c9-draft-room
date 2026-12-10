@@ -99,6 +99,44 @@ coach cannot audit invented statistics. The agent-assisted part of the
 build (see `AI_SHOWCASE.md`) is the development workflow, not the
 product's runtime.
 
+### Series view — difficulty + shared bans (v0.3, Loop 2)
+
+- **Difficulty (heuristic, ranking only):** average comfort of an
+  opponent's top-3 picks × 100 (0–100). On the sample field: Harbor City
+  64.9 > Northgate 60.4 > Meridian 56.4. It ranks opponents against each
+  other; it is **not** a win probability and must never be quoted as one.
+- **Shared ban:** a champion in two or more opponents' top-3 ban lists
+  (`compareOpponents`). A shared ban buys value against the whole field,
+  so it is the highest-leverage ban in a tournament run. The sample field
+  has none (the three ban lists are disjoint) — the feature exists for
+  real GRID fields, where overlap is the norm.
+- **Macro lean:** Herald-lean if first Herald > 60%, Dragon-lean if first
+  Dragon > 60%, otherwise Balanced. Shared by the briefing and the series
+  view (`macroLean`), so the two can never disagree.
+
+### Structured briefing — one source, two renderings (v0.3, Loop 2)
+
+`briefingSections()` returns the briefing as data (title, top-pick bars,
+five numbered sections, footer) built from the same
+`tendencies()` / `banRecommendations()` / `draftGaps()` /
+`fearlessPlan()` calls as the `.md` text in `antiStrat()`. The UI renders
+the structured version (headings, comfort bars) and offers Print / Save
+as PDF via the browser print dialog (print CSS shows only the briefing
+card); Copy and Download use the `.md` text. Because both renderings
+come from one function family over the same inputs, the printed handout
+and the downloaded file cannot drift apart. The test suite pins that
+agreement (section 1 cites Sejuani and +2.6pp in both).
+
+### Fearless series heuristic + per-game breakdown (v0.4, Loop 3)
+
+- **Both-sides picks:** each series game is `{ours: [...], theirs: [...]}` (`normalizeSeriesGames`); legacy flat `[[...]]` input still works. A pick by either side removes the champion from the shared pool — the Fearless rule — while ours/theirs only record who took it. `fearlessState()` now also reports `oursCount` / `theirsCount`.
+- **Series win heuristic:** `seriesWinHeuristic()` = 50% + 50 × (opponent top-3 comfort exhausted), where exhaustion = initial top-3 avg comfort minus remaining top-3 avg comfort. Northgate sample: no picks 50%, Sejuani used 51.8%, Sejuani + Renekton 53.2%, top-5 comfort picks used 57.6%. It is bounded and transparent, and labelled "heuristic, not a model" in the UI, the briefing (.md and structured) and the per-game breakdown (`fearlessSeries()`). Deliberate limit: it says nothing about our own picks' quality, because there is no "our team" tendency table — our side is tracked only as pool usage.
+- **Per-game breakdown:** after each played game, the table shows pool left, thin roles, the opponent's best remaining comfort pick and the series win at that point.
+
+### Macro timeline — per-game sequence, not a clock (v0.4, Loop 3)
+
+`macroTimeline()` turns the same raw match records as `aggregateMatches()` into one entry per game: series/game label, both teams, winner, who took first Herald / Dragon / Blood, duration. `timelineSummary()` adds win/objective counts per team, avg duration and the longest consecutive first-Herald streak. Sample field (12 games): Northgate 5 wins, first Herald 6/12, avg 31.3 min, longest Herald streak ×3. The CLI now also writes `grid/output/timeline.json` (synced to `app/grid-output/`), and `app/data.js` embeds the sample timeline — verified by test to be byte-identical in content to `macroTimeline(sample-matches.json)`, so the chart has no hand-typed numbers. **Honest limit:** the data carries no objective timestamps, so a minute-by-minute timeline cannot be built from it and none is faked; the chart is a per-game sequence and the UI says so. A per-game GRID import into the app (timeline from real data) is not built yet.
+
 ## Data
 
 All built-in data is **synthetic sample data**: three fictional
@@ -111,10 +149,15 @@ end. Real GRID data is imported locally by the coach after aggregation
 
 ## Evaluation
 
-- **Logic tests:** `node app/tests/test_logic.js` — 59 assertions,
-  all passing (v0.2.0). Covers ranking, Wilson ordering, Fearless pool
+- **Logic tests:** `node app/tests/test_logic.js` — 135 assertions,
+  all passing (v0.4.0). Covers ranking, Wilson ordering, Fearless pool
   shrinkage, CSV robustness (quoted fields, duplicate merge, invalid-row
-  skipping), macro merge, and the aggregation pipeline with round trip.
+  skipping), macro merge, the aggregation pipeline with round trip, the
+  v0.3 series view (difficulty ranking, shared bans) + structured
+  briefing (single-source agreement with the .md briefing), and the v0.4
+  Fearless series heuristic (51.8% / 53.2% / 57.6% pinned) + macro
+  timeline (12 games, 31.3 min avg, Herald streak ×3) + the embedded
+  timeline matching `macroTimeline()` output exactly.
 - **Manual checks:** HTTP-served smoke test (index/app.js/aggregates
   all 200); every `getElementById` target verified present in the HTML.
 - **Known limits:** sample size is small by design (8 synthetic games

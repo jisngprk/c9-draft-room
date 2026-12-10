@@ -1,8 +1,11 @@
 # C9 Draft Room — Cloud9 x JetBrains: Sky's The Limit 2026 (Category 2)
 
 LoL macro scouting & Fearless Draft management for Cloud9 coaches.
-**Version 0.2.0** — GRID aggregation pipeline, Wilson-confidence accuracy,
-per-game Fearless simulator, macro timeline.
+**Version 0.4.0** — Loop 3: Fearless depth (both teams' picks per game,
+both-sides pool tracking, per-game breakdown + series win heuristic) and
+a per-game macro timeline chart (§8), on top of the Loop 2 series view +
+structured printable briefing, the v0.2 GRID aggregation pipeline,
+Wilson-confidence accuracy and per-game Fearless simulator.
 
 Vanilla JS, zero dependencies. No network calls except the on-demand "Load sample aggregates" button, which fetches two same-origin CSVs; file imports are parsed locally and never uploaded.
 
@@ -31,18 +34,34 @@ No build step, no install, no API keys.
    as low-value.
 3. **Draft gaps** — the opponent's weakest role by average comfort, so the
    coach drafts *into* the weak side instead of mirroring their strength.
-4. **Fearless Draft simulator** — per-game tabs (Games 1–5). Mark picks per
-   game; the pool shrinks across the series, thin roles (≤2 left) are
-   flagged, and the **save list** shows the opponent's best still-available
-   picks to deny or answer in Games 3–5.
-5. **Anti-strat briefing** — a deterministic rule engine turns tendencies +
-   macro into a 1-page "how to beat X" plan: ban order, objective plan,
-   weak-role attack, Fearless save list — every claim citing its sample
-   size and CI. Copy or download as Markdown.
-6. **Macro timeline** — first Herald / first Dragon / first Blood rates as
+4. **Fearless Draft simulator** — per-game tabs (Games 1–5), now with
+   **both teams' picks per game** (Our picks / Their picks toggle). Mark
+   picks per game; the pool shrinks across the series, thin roles (≤2
+   left) are flagged, and the **save list** shows the opponent's best
+   still-available picks to deny or answer in Games 3–5. A per-game
+   breakdown table shows pool left, their best remaining pick and the
+   **series win heuristic** after each game: 50% + 50 × opponent top-3
+   comfort exhausted (Northgate: Sejuani used → 51.8%, top-5 comfort
+   picks used → 57.6%). Labelled heuristic, not a model — it says
+   nothing about our own picks' quality.
+5. **Anti-strat briefing** — a deterministic briefing generator turns
+   tendencies + macro into a 1-page "how to beat X" plan: ban order,
+   objective plan, weak-role attack, Fearless save list — every claim
+   citing its sample size and CI. Rendered as a structured document
+   (headings + top-pick comfort bars), not a text blob; copy or download
+   as Markdown, or **Print / Save as PDF** for a one-page handout. The
+   printed briefing and the .md download are built from the same numbers,
+   so they always agree.
+6. **Series view (§7)** — all opponents ranked hardest-first by a
+   transparent difficulty heuristic (average comfort of top-3 picks
+   × 100, ranking only, not a win probability), with weakest role and
+   macro lean per opponent, plus **shared bans**: champions in two or
+   more opponents' top-3 ban lists, the highest-leverage bans for a
+   tournament run.
+7. **Macro timeline** — first Herald / first Dragon / first Blood rates as
    bars, with average game length. Rates are *computed from match records*
    when GRID data is aggregated (v0.1 used placeholder 50% values).
-7. **GRID import (local only)** — drop an aggregates CSV
+8. **GRID import (local only)** — drop an aggregates CSV
    (`team,champion,picks,bans,wins,games`) and an optional macro CSV
    (`team,games,firstHerald,firstDragon,firstBlood,avgGameMin`). Parsed in
    the browser, never uploaded. See `grid/README.md` for the aggregation
@@ -89,9 +108,11 @@ here). A third table is not a product. C9 Draft Room's edge:
 
 | Edge | Where it lives |
 |---|---|
-| **Anti-strat briefing generator** — numbers → one-page plan with macro, weak-role and Fearless sections, every claim cited | `app.js → antiStrat`, app §5 |
+| **Anti-strat briefing generator** — numbers → one-page plan with macro, weak-role and Fearless sections, every claim cited; structured + printable (PDF via print) | `app.js → antiStrat` / `briefingSections`, app §5 |
+| **Series view** — whole-field ranking + shared bans, for tournament runs, not one series | `app.js → compareOpponents`, app §7 |
 | **Accuracy with small samples** — Wilson CI + comfort v2; 2–0 picks can't dominate | `app.js → wilsonLowerBound`, `tendencies` |
-| **Fearless as a series, not a toggle** — per-game picks, thin-role warnings, save/deny list | app §4, `fearlessPlan` |
+| **Fearless as a series, not a toggle** — per-game picks for both teams, thin-role warnings, save/deny list, per-game breakdown + series win heuristic | app §4, `fearlessSeries` / `seriesWinHeuristic` |
+| **Per-game macro timeline** — first Herald/Dragon/Blood + winner + duration for each of the 12 sample games, with win/objective counts, avg duration (31.3 min) and longest first-Herald streak (Northgate ×3). Per-game sequence, not minute-by-minute (no objective timestamps exist in the data) | app §8, `macroTimeline` / `timelineSummary` |
 | **GRID drop-in** — raw matches → aggregates → import, one CLI, round-trip tested | `grid/aggregate.js` |
 | **Coach flow in 60 seconds** — the UI teaches its own workflow | app §1 |
 
@@ -102,8 +123,8 @@ pass/fail gate. This repo's evidence for each:
 
 | Criterion | Evidence in this repo |
 |---|---|
-| **Technological Implementation** | GRID aggregation CLI + Wilson-CI engine + Fearless series state, all dependency-free and test-covered (59 assertions). JetBrains IDE project layout (`.idea/` committed). |
-| **Design** | Single-page coach flow: opponent → tendencies → bans → Fearless → briefing → import. Macro bars, CI column, per-game tabs, 60-second checklist. Mobile CSS included. |
+| **Technological Implementation** | GRID aggregation CLI + Wilson-CI engine + Fearless series state + series comparison + structured briefing, all dependency-free and test-covered (135 assertions). JetBrains IDE project layout (`.idea/` committed). |
+| **Design** | Single-page coach flow: opponent → tendencies → bans → Fearless → briefing → import, plus a series view (§7). Macro bars, CI column, per-game tabs, structured printable briefing, 60-second checklist. Mobile CSS included. |
 | **Potential Impact** | Solves the exact Category 2 pain in the brief: spreadsheet chaos before a series, Fearless Game 3/5 pool exhaustion. Briefing is copy/download-ready for a real prep meeting. |
 | **Quality of the Idea** | Briefing generator + Fearless save list + small-sample honesty, vs. the tendency tables already public in this category. |
 | **Presentation** | Demo video script in `docs/DEMO_SCRIPT.md` (≤3 min, end-to-end flow). Methodology in `docs/METHODOLOGY.md`. |
@@ -122,13 +143,15 @@ pass/fail gate. This repo's evidence for each:
 
 ```bash
 node app/tests/test_logic.js
-# All C9 Draft Room logic tests passed (59 assertions).  [v0.2.0]
+# All C9 Draft Room logic tests passed (135 assertions).  [v0.4.0]
 ```
 
 Covers: v0.1 behaviour (no regressions), Wilson CI ordering, sample
 confidence, draft gaps, Fearless plan, CSV robustness (quoted fields,
-duplicate merge, invalid-row skipping), macro CSV merge, and the full
-`aggregateMatches` pipeline including a CSV round trip.
+duplicate merge, invalid-row skipping), macro CSV merge, the full
+`aggregateMatches` pipeline including a CSV round trip, the v0.3
+series view (difficulty ranking, shared bans) + structured briefing
+(single-source agreement with the .md briefing).
 
 ## Submission checklist (Park must do — see RESEARCH.md §7, docs/SUBMISSION_GUIDE.md)
 
@@ -147,6 +170,6 @@ duplicate merge, invalid-row skipping), macro CSV merge, and the full
 - `grid/` — aggregation CLI + sample matches + `output/` (sample aggregates)
 - `docs/` — `METHODOLOGY.md`, `DEMO_SCRIPT.md`, `SUBMISSION_GUIDE.md`
 - `RESEARCH.md` — rules, prizes, eligibility, competitors, Park steps
-- `PHASE2.md` — what changed in v0.2.0
+- `PHASE2.md` — what changed in v0.2.0 (Loop 1), v0.3.0 (Loop 2) and v0.4.0 (Loop 3)
 - `AI_SHOWCASE.md` — bonus-prize draft (not submittable yet)
 - `LICENSE` (MIT), `.gitignore` (raw GRID data excluded)

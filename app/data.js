@@ -86,6 +86,27 @@
     }
   ];
 
-  root.C9_DRAFT_DATA = { champions: CHAMPIONS, opponents: OPPONENTS, version: "0.2.0-sample" };
+
+  // Per-game first-objective timeline, derived (not hand-written) from
+  // grid/sample-matches.json (12 synthetic games, 3 series) by
+  // macroTimeline(). SAMPLE ONLY — same synthetic data as the rest of this
+  // file. The CLI now writes the equivalent file as
+  // grid/output/timeline.json for real GRID matches (see grid/README.md);
+  // the app embeds the sample here so the chart also works from file://.
+  var SAMPLE_TIMELINE = [
+    {"seriesId": "S1", "game": 1, "label": "S1 G1", "teamA": "Northgate", "teamB": "Harbor City", "winner": "Northgate", "firstHerald": "Northgate", "firstDragon": "Harbor City", "firstBlood": "Northgate", "durationMin": 29},
+    {"seriesId": "S1", "game": 2, "label": "S1 G2", "teamA": "Northgate", "teamB": "Harbor City", "winner": "Harbor City", "firstHerald": "Northgate", "firstDragon": "Harbor City", "firstBlood": "Harbor City", "durationMin": 34},
+    {"seriesId": "S1", "game": 3, "label": "S1 G3", "teamA": "Northgate", "teamB": "Harbor City", "winner": "Northgate", "firstHerald": "Northgate", "firstDragon": "Northgate", "firstBlood": "Northgate", "durationMin": 28},
+    {"seriesId": "S1", "game": 4, "label": "S1 G4", "teamA": "Northgate", "teamB": "Harbor City", "winner": "Northgate", "firstHerald": "Harbor City", "firstDragon": "Harbor City", "firstBlood": "Northgate", "durationMin": 31},
+    {"seriesId": "S2", "game": 1, "label": "S2 G1", "teamA": "Northgate", "teamB": "Meridian", "winner": "Northgate", "firstHerald": "Northgate", "firstDragon": "Meridian", "firstBlood": "Northgate", "durationMin": 30},
+    {"seriesId": "S2", "game": 2, "label": "S2 G2", "teamA": "Northgate", "teamB": "Meridian", "winner": "Meridian", "firstHerald": "Northgate", "firstDragon": "Meridian", "firstBlood": "Meridian", "durationMin": 33},
+    {"seriesId": "S2", "game": 3, "label": "S2 G3", "teamA": "Northgate", "teamB": "Meridian", "winner": "Meridian", "firstHerald": "Meridian", "firstDragon": "Northgate", "firstBlood": "Meridian", "durationMin": 32},
+    {"seriesId": "S2", "game": 4, "label": "S2 G4", "teamA": "Northgate", "teamB": "Meridian", "winner": "Northgate", "firstHerald": "Northgate", "firstDragon": "Northgate", "firstBlood": "Northgate", "durationMin": 27},
+    {"seriesId": "S3", "game": 1, "label": "S3 G1", "teamA": "Harbor City", "teamB": "Meridian", "winner": "Meridian", "firstHerald": "Meridian", "firstDragon": "Harbor City", "firstBlood": "Meridian", "durationMin": 32},
+    {"seriesId": "S3", "game": 2, "label": "S3 G2", "teamA": "Harbor City", "teamB": "Meridian", "winner": "Harbor City", "firstHerald": "Meridian", "firstDragon": "Harbor City", "firstBlood": "Harbor City", "durationMin": 35},
+    {"seriesId": "S3", "game": 3, "label": "S3 G3", "teamA": "Harbor City", "teamB": "Meridian", "winner": "Harbor City", "firstHerald": "Harbor City", "firstDragon": "Harbor City", "firstBlood": "Harbor City", "durationMin": 30},
+    {"seriesId": "S3", "game": 4, "label": "S3 G4", "teamA": "Harbor City", "teamB": "Meridian", "winner": "Meridian", "firstHerald": "Meridian", "firstDragon": "Meridian", "firstBlood": "Meridian", "durationMin": 34}
+  ];
+  root.C9_DRAFT_DATA = { champions: CHAMPIONS, opponents: OPPONENTS, timeline: SAMPLE_TIMELINE, version: "0.4.0-sample" };
   if (typeof module !== "undefined") module.exports = root.C9_DRAFT_DATA;
 })(typeof window !== "undefined" ? window : globalThis);

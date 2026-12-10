@@ -12,6 +12,7 @@ raw match records (JSON / JSONL, one object per game)
 grid/output/aggregates.csv   team,champion,picks,bans,wins,games
 grid/output/macro.csv        team,games,firstHerald,firstDragon,firstBlood,avgGameMin
 grid/output/opponents.json   same data as opponent objects (for debugging)
+grid/output/timeline.json    per-game first-objective timeline (v0.4): label, teams, winner, firstHerald/Dragon/Blood, durationMin
         │  import in app/index.html §6 (file picker, local only)
         ▼
 tendency table · ban recommendations · Fearless plan · anti-strat briefing
@@ -39,13 +40,21 @@ Validation lives in `app/app.js → aggregateMatches()` and is covered by
 
 ```bash
 node grid/aggregate.js --input grid/sample-matches.json
-# outputs to grid/output/aggregates.csv, macro.csv, opponents.json
+# outputs to grid/output/aggregates.csv, macro.csv, opponents.json, timeline.json
 
 node grid/aggregate.js --input <your-matches.jsonl> \
   --out-csv grid/output/aggregates.csv \
   --out-macro grid/output/macro.csv \
-  --out-json grid/output/opponents.json
+  --out-json grid/output/opponents.json \
+  --out-timeline grid/output/timeline.json
 ```
+
+The timeline is a per-game sequence (who took each first objective, in
+game order) — the input carries no objective timestamps, so a
+minute-by-minute timeline is not faked. The app embeds the sample
+timeline in `app/data.js` (§8 chart); a per-game GRID import into the
+app is not built yet, so real-GRID timelines currently live in
+`grid/output/timeline.json` only.
 
 ## From the real GRID starter repo to this schema
 
@@ -72,7 +81,7 @@ The app also ships a copy of the sample aggregates at
 After every re-aggregation, run:
 
 ```bash
-node scripts/sync-grid-output.js   # copies grid/output/*.csv -> app/grid-output/
+node scripts/sync-grid-output.js   # copies grid/output/*.csv + timeline.json -> app/grid-output/
 node app/tests/test_logic.js        # includes a check that the copies match
 ```
 
