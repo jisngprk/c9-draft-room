@@ -1,0 +1,40 @@
+body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0e1116; color: #e8ecf1; line-height: 1.5; }
+header { padding: 24px; background: #161b22; border-bottom: 3px solid #00c8c8; }
+h1 { margin: 0; } .sub { color: #9aa7b4; margin: 6px 0; }
+.badge { background: #3a2b00; color: #ffd866; padding: 8px 12px; border-radius: 6px; }
+main { max-width: 960px; margin: 0 auto; padding: 16px; }
+.card { background: #161b22; border: 1px solid #2a3340; border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+h2 { margin-top: 0; font-size: 1.15rem; }
+.hint { color: #9aa7b4; font-size: .9rem; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #2a3340; }
+th { color: #00c8c8; }
+select, input, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #2a3340; background: #0e1116; color: #e8ecf1; margin: 4px 4px 4px 0; }
+button { cursor: pointer; background: #00c8c8; color: #062a2a; border: none; font-weight: 600; }
+button:hover { filter: brightness(1.1); }
+.grid { display: flex; flex-wrap: wrap; gap: 6px; }
+.grid button { background: #222c38; color: #e8ecf1; font-weight: 400; }
+.grid button.picked { background: #c8005a; color: #fff; text-decoration: line-through; }
+pre { white-space: pre-wrap; background: #0e1116; padding: 12px; border-radius: 8px; border: 1px solid #2a3340; }
+footer { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; color: #9aa7b4; font-size: .85rem; }
+/* v0.2: macro timeline bars */
+.bar-row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: .92rem; }
+.bar-label { width: 110px; color: #9aa7b4; flex-shrink: 0; }
+.bar-track { flex: 1; height: 12px; background: #0e1116; border: 1px solid #2a3340; border-radius: 6px; overflow: hidden; }
+.bar-fill { height: 100%; background: #00c8c8; }
+.bar-val { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+/* v0.2: Fearless game tabs + used picks */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tabs button { background: #222c38; color: #e8ecf1; font-weight: 400; }
+.tabs button.active { background: #00c8c8; color: #062a2a; font-weight: 600; }
+.grid button.used { background: #2a1a22; color: #8a6a7a; text-decoration: line-through; }
+/* v0.2: coach flow + section tweaks */
+.flow { margin: 8px 0 0; padding-left: 20px; }
+.flow li { margin-bottom: 4px; }
+h3 { font-size: 1rem; margin: 14px 0 4px; color: #00c8c8; }
+label { display: inline-block; margin-right: 12px; }
+@media (max-width: 640px) {
+  .bar-label { width: 96px; }
+  table { font-size: .82rem; }
+  th, td { padding: 4px 5px; }
+}

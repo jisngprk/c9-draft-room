@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C9 Draft Room — LoL Macro Scouting &amp; Fearless Draft (Cloud9 x JetBrains)</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>C9 Draft Room</h1>
+  <p class="sub">League of Legends macro scouting &amp; Fearless Draft management — built for Cloud9 coaches.
+  Category 2, Cloud9 x JetBrains: Sky's The Limit 2026.</p>
+  <p class="badge" id="dataSource">⚠ SAMPLE DATA — all numbers are synthetic demo data, clearly labelled. Import real GRID aggregates locally to replace them. No data leaves your browser.</p>
+</header>
+
+<main>
+<section class="card">
+  <h2>1 · Pick an opponent</h2>
+  <label>Opponent <select id="opp"></select></label>
+  <label>Series game <select id="game"><option value="1">Game 1</option><option value="2">Game 2</option><option value="3">Game 3</option><option value="4">Game 4</option><option value="5">Game 5</option></select></label>
+  <p id="oppStyle"></p>
+  <p id="oppMacro"></p>
+  <div id="macroBars" aria-label="First-objective rates"></div>
+  <h3>How to use in 60 seconds</h3>
+  <ol class="flow">
+    <li>Pick the opponent — check the tendency table for what they actually play.</li>
+    <li>Take the top-3 bans — each one cites its pick rate, win rate and 95% confidence interval.</li>
+    <li>Mark Game 1 picks in the Fearless simulator — it warns you before a role runs dry in Games 3–5.</li>
+    <li>Copy the anti-strat briefing — a one-page plan with the numbers behind every line.</li>
+  </ol>
+</section>
+
+<section class="card">
+  <h2>2 · Pick / ban tendencies <span class="hint">(sample size shown — judge the evidence, not just the %)</span></h2>
+  <table id="tendTable">
+    <thead><tr><th>Champion</th><th>Role</th><th>Picks</th><th>Pick rate</th><th>Win rate</th><th>Win rate 95% CI</th><th>Ban rate</th><th>Comfort</th><th>Sample</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="hint">Win-rate CI is a Wilson 95% interval: a 2–0 pick shows 100% raw but a wide interval, so it can't outrank a high-volume pick. Comfort v2 = pick rate × 0.5 + Wilson lower bound × 0.35 + (1 − ban rate) × 0.15. Formula in <code>app.js</code> → <code>tendencies</code>.</p>
+</section>
+
+<section class="card">
+  <h2>3 · Ban recommendations</h2>
+  <ol id="bans"></ol>
+  <p class="hint">Ban impact is a transparent heuristic (+pp series win chance), not a trained model. Formula in <code>app.js</code> → <code>banImpactHeuristic</code>.</p>
+  <h3>Draft into their weak side</h3>
+  <p id="gaps"></p>
+</section>
+
+<section class="card">
+  <h2>4 · Fearless Draft simulator</h2>
+  <p class="hint">Pick a game tab, then click the champions picked in that game (both teams — Fearless bans a champion for the whole series once anyone picks it). Picked champions are unavailable in later games.</p>
+  <div id="gameTabs" class="tabs" role="tablist"></div>
+  <div id="champGrid" class="grid"></div>
+  <p id="fearlessOut"></p>
+  <p id="saveList"></p>
+  <button id="resetFearless" type="button">Reset series</button>
+</section>
+
+<section class="card">
+  <h2>5 · Anti-strat briefing (briefing generator)</h2>
+  <pre id="briefing"></pre>
+  <button id="copyBrief" type="button">Copy briefing</button>
+  <button id="dlBrief" type="button">Download briefing (.md)</button>
+  <p id="copyStatus" aria-live="polite"></p>
+</section>
+
+<section class="card">
+  <h2>6 · Import real data (GRID, local only)</h2>
+  <p>Aggregates CSV columns: <code>team,champion,picks,bans,wins,games</code> — one row per champion.
+  Macro CSV columns (optional): <code>team,games,firstHerald,firstDragon,firstBlood,avgGameMin</code>.
+  Files are parsed in your browser and never uploaded. Raw GRID files must NOT be committed to the repo (see README).</p>
+  <label>Aggregates CSV <input type="file" id="gridFile" accept=".csv,text/csv"></label>
+  <label>Macro CSV <input type="file" id="macroFile" accept=".csv,text/csv"></label>
+  <p id="gridStatus"></p>
+  <p id="macroStatus"></p>
+  <button id="loadSampleAgg" type="button">Load sample aggregates (demo)</button>
+  <button id="resetSample" type="button">Reset to sample data</button>
+  <p class="hint">GRID starter repo: <code>cloud9esports/stl-hackathon-2026-grid-starter</code> (public). Aggregate it with <code>node grid/aggregate.js</code> (see <code>grid/README.md</code>), then import the two CSVs here. "Load sample aggregates" needs the app served over HTTP (e.g. <code>python3 -m http.server</code> in the repo root, or any static host serving this <code>app/</code> folder — a bundled copy of the sample aggregates ships inside <code>app/grid-output/</code>) — it will not work from a <code>file://</code> open.</p>
+</section>
+</main>
+
+<footer>
+  <p>Built with a JetBrains IDE project layout (<code>.idea/</code> committed as tooling evidence). Vanilla JS, zero dependencies. No network calls except the on-demand "Load sample aggregates" fetch (same-origin CSVs).
+  Not affiliated with Cloud9, JetBrains, GRID or Riot Games. Champion/team names are used for a coaching demo; sample opponents are fictional.</p>
+  <p id="versionLine"></p>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var D = window.C9_DRAFT_DATA, A = window.C9_DRAFT;
+  var oppSel = document.getElementById("opp");
+  var gameSel = document.getElementById("game");
+  // pickedByGame[gameIndex] = champions picked in that game (both teams).
+  var pickedByGame = [[], [], [], [], []];
+  var currentGame = 0;
+  var currentOpp = D.opponents[0];
+  var dataSource = "sample";
+
+  function oppOptions() {
+    oppSel.innerHTML = "";
+    D.opponents.forEach(function (o) {
+      var opt = document.createElement("option");
+      opt.value = o.id; opt.textContent = o.name + " (" + o.games + " games)";
+      oppSel.appendChild(opt);
+    });
+  }
+  oppOptions();
+
+  function macroBar(label, frac) {
+    var wrap = document.createElement("div");
+    wrap.className = "bar-row";
+    var lab = document.createElement("span"); lab.className = "bar-label"; lab.textContent = label;
+    var track = document.createElement("div"); track.className = "bar-track";
+    var fill = document.createElement("div"); fill.className = "bar-fill";
+    fill.style.width = Math.round(frac * 100) + "%";
+    track.appendChild(fill);
+    var val = document.createElement("span"); val.className = "bar-val"; val.textContent = A.pct(frac);
+    wrap.appendChild(lab); wrap.appendChild(track); wrap.appendChild(val);
+    return wrap;
+  }
+
+  function render() {
+    var opp = currentOpp;
+    document.getElementById("oppStyle").textContent = "Identity: " + opp.style;
+    var m = opp.macro;
+    document.getElementById("oppMacro").textContent =
+      "Macro — first Herald " + A.pct(m.firstHerald) + " · first Dragon " + A.pct(m.firstDragon) +
+      " · first blood " + A.pct(m.firstBlood) + " · avg game " + (m.avgGameMin || "—") + " min · " + m.objective;
+    var bars = document.getElementById("macroBars"); bars.innerHTML = "";
+    bars.appendChild(macroBar("First Herald", m.firstHerald));
+    bars.appendChild(macroBar("First Dragon", m.firstDragon));
+    bars.appendChild(macroBar("First Blood", m.firstBlood));
+    var tb = document.querySelector("#tendTable tbody");
+    tb.innerHTML = "";
+    A.tendencies(opp).forEach(function (t) {
+      var tr = document.createElement("tr");
+      var conf = t.confidence === "low" ? "⚠ low" : t.confidence;
+      tr.innerHTML = "<td>" + t.name + "</td><td>" + t.role + "</td><td>" + t.picks + "/" + t.games +
+        "</td><td>" + A.pct(t.pickRate) + "</td><td>" + A.pct(t.winRate) + "</td><td>" +
+        A.pct(t.wilsonLow) + "–" + A.pct(t.wilsonHigh) + "</td><td>" + A.pct(t.banRate) +
+        "</td><td>" + t.comfort.toFixed(2) + "</td><td>" + conf + "</td>";
+      if (t.confidence === "low") tr.title = t.warning;
+      tb.appendChild(tr);
+    });
+    var bl = document.getElementById("bans"); bl.innerHTML = "";
+    var tends = A.tendencies(opp);
+    A.banRecommendations(opp, 3).forEach(function (b) {
+      var li = document.createElement("li");
+      var row = null;
+      tends.forEach(function (t) { if (t.name === b.name) row = t; });
+      li.textContent = b.reason + " Heuristic ban impact: +" +
+        A.banImpactHeuristic(row) + "pp.";
+      bl.appendChild(li);
+    });
+    var gaps = A.draftGaps(opp);
+    document.getElementById("gaps").textContent = gaps.length ?
+      "Weakest role: " + gaps[0].role + " (avg comfort " + gaps[0].avgComfort.toFixed(2) +
+      " across " + gaps[0].champsTracked + " tracked champions). Strongest: " +
+      gaps[gaps.length - 1].role + " (" + gaps[gaps.length - 1].avgComfort.toFixed(2) +
+      "). Draft into the weak side; don't mirror their strength." : "";
+    document.getElementById("briefing").textContent = A.antiStrat(opp, pickedByGame);
+    renderFearless();
+  }
+  function renderFearless() {
+    var tabs = document.getElementById("gameTabs"); tabs.innerHTML = "";
+    for (var g = 0; g < 5; g++) {
+      (function (gi) {
+        var b = document.createElement("button");
+        b.type = "button"; b.textContent = "Game " + (gi + 1) + " (" + pickedByGame[gi].length + " picks)";
+        b.className = gi === currentGame ? "active" : "";
+        b.onclick = function () { currentGame = gi; gameSel.value = String(gi + 1); renderFearless(); };
+        tabs.appendChild(b);
+      })(g);
+    }
+    var grid = document.getElementById("champGrid"); grid.innerHTML = "";
+    var usedEverywhere = {};
+    pickedByGame.forEach(function (game) { game.forEach(function (n) { usedEverywhere[n] = true; }); });
+    D.champions.forEach(function (c) {
+      var b = document.createElement("button");
+      b.type = "button"; b.textContent = c.name + " (" + c.role + ")";
+      var inCurrent = pickedByGame[currentGame].indexOf(c.name) >= 0;
+      b.className = inCurrent ? "picked" : (usedEverywhere[c.name] ? "used" : "");
+      b.title = inCurrent ? "Picked in Game " + (currentGame + 1) + " — click to remove" :
+        usedEverywhere[c.name] ? "Already picked in an earlier game — unavailable" : "Click to mark picked in Game " + (currentGame + 1);
+      b.onclick = function () {
+        var arr = pickedByGame[currentGame];
+        var i = arr.indexOf(c.name);
+        if (i >= 0) arr.splice(i, 1);
+        else if (!usedEverywhere[c.name]) arr.push(c.name);
+        render();
+      };
+      grid.appendChild(b);
+    });
+    var st = A.fearlessState(pickedByGame);
+    document.getElementById("fearlessOut").textContent = "Used: " + st.usedCount + " · Remaining pool: " + st.remainingCount +
+      " champions (" + Object.keys(st.byRole).map(function (r) { return r + " " + st.byRole[r]; }).join(" · ") + ")." +
+      (st.warning ? " ⚠ " + st.warning : "");
+    var plan = A.fearlessPlan(currentOpp, pickedByGame);
+    document.getElementById("saveList").textContent = plan.saveList.length ?
+      "Save / deny for Games 3–5 — their best still-available picks: " +
+      plan.saveList.map(function (s) { return s.name + " (" + s.role + ", comfort " + s.comfort.toFixed(2) + ")"; }).join(" · ") + "." :
+      "Their whole comfort pool is already used — press the advantage.";
+  }
+  function setDataSource(label) {
+    dataSource = label;
+    document.getElementById("dataSource").textContent = label;
+  }
+  oppSel.onchange = function () { currentOpp = A.findOpponent(oppSel.value); render(); };
+  gameSel.onchange = function () { currentGame = parseInt(gameSel.value, 10) - 1; renderFearless(); };
+  document.getElementById("resetFearless").onclick = function () { pickedByGame = [[], [], [], [], []]; render(); };
+  document.getElementById("copyBrief").onclick = function () {
+    var text = document.getElementById("briefing").textContent;
+    var st = document.getElementById("copyStatus");
+    function done(msg) { st.textContent = msg; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done("Copied — paste it into your prep doc."); },
+        function () { fallbackCopy(text, done); });
+    } else fallbackCopy(text, done);
+  };
+  function fallbackCopy(text, done) {
+    // Clipboard API unavailable (e.g. file:// or non-secure context):
+    // select the briefing text so the user can copy it manually.
+    var pre = document.getElementById("briefing");
+    try {
+      var range = document.createRange(); range.selectNodeContents(pre);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
+      document.execCommand("copy");
+      done("Briefing selected — press Ctrl/Cmd+C to copy (clipboard API unavailable here).");
+    } catch (e) { done("Copy failed here — use Download briefing (.md) instead."); }
+  }
+  document.getElementById("dlBrief").onclick = function () {
+    var blob = new Blob([document.getElementById("briefing").textContent], { type: "text/markdown" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = "c9-draft-briefing.md"; a.click();
+  };
+  function applyImported(opponents, label) {
+    D.opponents = opponents;
+    oppOptions();
+    currentOpp = opponents[0];
+    pickedByGame = [[], [], [], [], []];
+    setDataSource(label);
+    render();
+  }
+  document.getElementById("gridFile").addEventListener("change", function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var res = A.parseGridCsv(rd.result);
+      var st = document.getElementById("gridStatus");
+      if (!res.ok) { st.textContent = "Import failed: " + res.error; return; }
+      applyImported(res.opponents, "✓ GRID AGGREGATES LOADED — " + res.opponents.length + " team(s). Sample data replaced for this session only.");
+      st.textContent = "Imported " + res.opponents.length + " team(s) from " + f.name + "." +
+        (res.errors && res.errors.length ? " " + res.errors.length + " row(s) skipped: " + res.errors[0] : "");
+    };
+    rd.readAsText(f);
+  });
+  document.getElementById("macroFile").addEventListener("change", function (ev) {
+    var f = ev.target.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () {
+      var res = A.parseGridMacroCsv(rd.result);
+      var st = document.getElementById("macroStatus");
+      if (!res.ok) { st.textContent = "Macro import failed: " + res.error; return; }
+      var m = A.mergeMacro(D.opponents, res.rows);
+      st.textContent = "Macro merged into " + m.merged + " team(s) from " + f.name + "." +
+        (res.errors && res.errors.length ? " " + res.errors.length + " row(s) skipped." : "");
+      render();
+    };
+    rd.readAsText(f);
+  });
+  // Sample aggregates are bundled at app/grid-output/ (kept in sync with
+  // grid/output/ by scripts/sync-grid-output.js) so this button also works
+  // when only /app is deployed to GitHub Pages. Repo-root path is the fallback.
+  function fetchSampleCsv(file) {
+    return fetch("grid-output/" + file).then(function (r) {
+      if (r.ok) return r.text();
+      return fetch("../grid/output/" + file).then(function (r2) {
+        if (!r2.ok) throw new Error("HTTP " + r2.status);
+        return r2.text();
+      });
+    });
+  }
+  document.getElementById("loadSampleAgg").onclick = function () {
+    var st = document.getElementById("gridStatus");
+    fetchSampleCsv("aggregates.csv").then(function (text) {
+      var res = A.parseGridCsv(text);
+      if (!res.ok) { st.textContent = "Sample load failed: " + res.error; return; }
+      return fetchSampleCsv("macro.csv").then(function (mtext) {
+        var mres = A.parseGridMacroCsv(mtext);
+        if (mres.ok) A.mergeMacro(res.opponents, mres.rows);
+        applyImported(res.opponents, "✓ SAMPLE GRID AGGREGATES (12 synthetic games) — pipeline demo. Replace with real GRID aggregates before submission.");
+        st.textContent = "Loaded sample aggregates: " + res.opponents.length + " teams, 12 games (synthetic).";
+      });
+    }).catch(function (e) {
+      st.textContent = "Sample load needs HTTP serving (python3 -m http.server in repo root), not file://. " + e.message;
+    });
+  };
+  document.getElementById("resetSample").onclick = function () { location.reload(); };
+  document.getElementById("versionLine").textContent =
+    "C9 Draft Room v" + (window.C9_DRAFT ? A.version : "?") + " · data v" + D.version + " · logic tests: node app/tests/test_logic.js";
+  render();
+})();
+</script>
+</body>
+</html>

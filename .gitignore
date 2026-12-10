@@ -1,0 +1,23 @@
+# Never commit raw GRID data (hackathon licence) or local caches.
+stl-hackathon-2026-grid-starter/
+*.zst
+*.jsonl
+*.parquet
+meta/
+lol/
+val/
+series.csv
+.cache/
+node_modules/
+.DS_Store
+
+# Secrets — never commit (push-prep check, 2026-12-11).
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+*credentials*
+*secret*
+# Internal evaluation — local only, not part of the submission.
+EVALUATION.md

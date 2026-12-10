@@ -1,0 +1,305 @@
+[
+  {
+    "id": "northgate",
+    "name": "Northgate (GRID aggregate)",
+    "games": 8,
+    "patch": "GRID",
+    "style": "Aggregated from GRID match records — see tendency table for evidence.",
+    "macro": {
+      "firstHerald": 0.75,
+      "firstDragon": 0.38,
+      "firstBlood": 0.63,
+      "avgGameMin": 30.5,
+      "junglePath": "Computed from match records",
+      "objective": "Herald > Dragon; early top-side pressure"
+    },
+    "champs": [
+      {
+        "name": "Renekton",
+        "picks": 4,
+        "bansAgainst": 4,
+        "wins": 3
+      },
+      {
+        "name": "Sejuani",
+        "picks": 4,
+        "bansAgainst": 4,
+        "wins": 4
+      },
+      {
+        "name": "Azir",
+        "picks": 4,
+        "bansAgainst": 0,
+        "wins": 3
+      },
+      {
+        "name": "Kalista",
+        "picks": 4,
+        "bansAgainst": 4,
+        "wins": 3
+      },
+      {
+        "name": "Nautilus",
+        "picks": 4,
+        "bansAgainst": 1,
+        "wins": 3
+      },
+      {
+        "name": "Vi",
+        "picks": 2,
+        "bansAgainst": 4,
+        "wins": 0
+      },
+      {
+        "name": "Jayce",
+        "picks": 2,
+        "bansAgainst": 3,
+        "wins": 0
+      },
+      {
+        "name": "Rakan",
+        "picks": 3,
+        "bansAgainst": 1,
+        "wins": 1
+      },
+      {
+        "name": "Ahri",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 0
+      },
+      {
+        "name": "Caitlyn",
+        "picks": 2,
+        "bansAgainst": 2,
+        "wins": 0
+      },
+      {
+        "name": "Xin Zhao",
+        "picks": 2,
+        "bansAgainst": 1,
+        "wins": 1
+      },
+      {
+        "name": "Gnar",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Sylas",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Varus",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Leona",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Corki",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 0
+      },
+      {
+        "name": "K'Sante",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Orianna",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      },
+      {
+        "name": "Ashe",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 1
+      }
+    ]
+  },
+  {
+    "id": "harbor-city",
+    "name": "Harbor City (GRID aggregate)",
+    "games": 8,
+    "patch": "GRID",
+    "style": "Aggregated from GRID match records — see tendency table for evidence.",
+    "macro": {
+      "firstHerald": 0.25,
+      "firstDragon": 0.75,
+      "firstBlood": 0.38,
+      "avgGameMin": 31.6,
+      "junglePath": "Computed from match records",
+      "objective": "Dragon stacking; late teamfight win condition"
+    },
+    "champs": [
+      {
+        "name": "K'Sante",
+        "picks": 5,
+        "bansAgainst": 2,
+        "wins": 1
+      },
+      {
+        "name": "Maokai",
+        "picks": 6,
+        "bansAgainst": 1,
+        "wins": 2
+      },
+      {
+        "name": "Orianna",
+        "picks": 5,
+        "bansAgainst": 3,
+        "wins": 2
+      },
+      {
+        "name": "Kai'Sa",
+        "picks": 5,
+        "bansAgainst": 3,
+        "wins": 2
+      },
+      {
+        "name": "Renata Glasc",
+        "picks": 5,
+        "bansAgainst": 0,
+        "wins": 2
+      },
+      {
+        "name": "Zeri",
+        "picks": 2,
+        "bansAgainst": 5,
+        "wins": 1
+      },
+      {
+        "name": "Wukong",
+        "picks": 2,
+        "bansAgainst": 4,
+        "wins": 1
+      },
+      {
+        "name": "Ashe",
+        "picks": 3,
+        "bansAgainst": 2,
+        "wins": 1
+      },
+      {
+        "name": "Gnar",
+        "picks": 3,
+        "bansAgainst": 1,
+        "wins": 2
+      },
+      {
+        "name": "Taliyah",
+        "picks": 3,
+        "bansAgainst": 3,
+        "wins": 1
+      },
+      {
+        "name": "Rakan",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 0
+      }
+    ]
+  },
+  {
+    "id": "meridian",
+    "name": "Meridian (GRID aggregate)",
+    "games": 8,
+    "patch": "GRID",
+    "style": "Aggregated from GRID match records — see tendency table for evidence.",
+    "macro": {
+      "firstHerald": 0.5,
+      "firstDragon": 0.38,
+      "firstBlood": 0.5,
+      "avgGameMin": 31.6,
+      "junglePath": "Computed from match records",
+      "objective": "No strong early-objective lean"
+    },
+    "champs": [
+      {
+        "name": "Rumble",
+        "picks": 4,
+        "bansAgainst": 2,
+        "wins": 2
+      },
+      {
+        "name": "Kindred",
+        "picks": 7,
+        "bansAgainst": 1,
+        "wins": 4
+      },
+      {
+        "name": "Sylas",
+        "picks": 4,
+        "bansAgainst": 4,
+        "wins": 3
+      },
+      {
+        "name": "Varus",
+        "picks": 6,
+        "bansAgainst": 2,
+        "wins": 4
+      },
+      {
+        "name": "Neeko",
+        "picks": 4,
+        "bansAgainst": 1,
+        "wins": 3
+      },
+      {
+        "name": "Ambessa",
+        "picks": 4,
+        "bansAgainst": 3,
+        "wins": 2
+      },
+      {
+        "name": "Ahri",
+        "picks": 2,
+        "bansAgainst": 4,
+        "wins": 1
+      },
+      {
+        "name": "Leona",
+        "picks": 2,
+        "bansAgainst": 3,
+        "wins": 1
+      },
+      {
+        "name": "Karma",
+        "picks": 2,
+        "bansAgainst": 2,
+        "wins": 0
+      },
+      {
+        "name": "Corki",
+        "picks": 2,
+        "bansAgainst": 2,
+        "wins": 0
+      },
+      {
+        "name": "Wukong",
+        "picks": 1,
+        "bansAgainst": 0,
+        "wins": 0
+      },
+      {
+        "name": "Zeri",
+        "picks": 2,
+        "bansAgainst": 0,
+        "wins": 0
+      }
+    ]
+  }
+]
