@@ -1,13 +1,13 @@
 # C9 Draft Room — Cloud9 x JetBrains: Sky's The Limit 2026 (Category 2)
 
-LoL macro scouting & Fearless Draft management for Cloud9 coaches.
+LoL macro scouting & Fearless Draft management for Cloud9 coaches: rule-based briefing with Wilson small-sample honesty.
 **Version 0.4.0** — Loop 3: Fearless depth (both teams' picks per game,
 both-sides pool tracking, per-game breakdown + series win heuristic) and
 a per-game macro timeline chart (§8), on top of the Loop 2 series view +
 structured printable briefing, the v0.2 GRID aggregation pipeline,
 Wilson-confidence accuracy and per-game Fearless simulator.
 
-Vanilla JS, zero dependencies. No network calls except the on-demand "Load sample aggregates" button, which fetches two same-origin CSVs; file imports are parsed locally and never uploaded.
+Vanilla JS, zero dependencies. No network calls except the on-demand "Load sample aggregates" fetch (same-origin CSVs). File imports are parsed locally and never uploaded.
 
 ## Run it
 
@@ -26,7 +26,7 @@ No build step, no install, no API keys.
 
 1. **Opponent tendencies** — pick/ban/win rates with sample size (n games),
    sorted by a transparent comfort score (v2). Every win rate carries a
-   **Wilson 95% confidence interval**, so a 2–0 pick (100% raw, wide CI)
+   **Wilson 95% confidence interval (n = champion picks)**, so a 2–0 pick (100% raw, 2 wins / 2 picks, wide CI)
    can no longer outrank a high-volume pick. Low-sample rows are flagged.
 2. **Ban recommendations** — top-3 bans, each citing pick rate, win rate,
    Wilson CI and comfort score, plus a labelled heuristic ban-impact
@@ -41,7 +41,7 @@ No build step, no install, no API keys.
    still-available picks to deny or answer in Games 3–5. A per-game
    breakdown table shows pool left, their best remaining pick and the
    **series win heuristic** after each game: 50% + 50 × opponent top-3
-   comfort exhausted (Northgate: Sejuani used → 51.8%, top-5 comfort
+   comfort exhausted (SAMPLE Northgate, input n=24 games; no observed series-win denominator: Sejuani used → 51.8%, top-5 comfort
    picks used → 57.6%). Labelled heuristic, not a model — it says
    nothing about our own picks' quality.
 5. **Anti-strat briefing** — a deterministic briefing generator turns
@@ -60,7 +60,7 @@ No build step, no install, no API keys.
    tournament run.
 7. **Macro timeline** — first Herald / first Dragon / first Blood rates as
    bars, with average game length. Rates are *computed from match records*
-   when GRID data is aggregated (v0.1 used placeholder 50% values).
+   when GRID data is aggregated (v0.1 used placeholders without match denominators).
 8. **GRID import (local only)** — drop an aggregates CSV
    (`team,champion,picks,bans,wins,games`) and an optional macro CSV
    (`team,games,firstHerald,firstDragon,firstBlood,avgGameMin`). Parsed in
@@ -93,6 +93,8 @@ import the two CSVs in the app. Raw GRID files must never be committed
 
 ## Data honesty
 
+**GRID pending** — no real GRID data exists in this repository.
+
 All built-in data is **synthetic sample data** (fictional opponents,
 invented numbers), labelled SAMPLE in the UI, in `app/data.js`, and in
 `grid/sample-matches.json`. It is NOT real GRID data and NOT real team
@@ -110,7 +112,7 @@ here). A third table is not a product. C9 Draft Room's edge:
 |---|---|
 | **Anti-strat briefing generator** — numbers → one-page plan with macro, weak-role and Fearless sections, every claim cited; structured + printable (PDF via print) | `app.js → antiStrat` / `briefingSections`, app §5 |
 | **Series view** — whole-field ranking + shared bans, for tournament runs, not one series | `app.js → compareOpponents`, app §7 |
-| **Accuracy with small samples** — Wilson CI + comfort v2; 2–0 picks can't dominate | `app.js → wilsonLowerBound`, `tendencies` |
+| **Accuracy with small samples** — Wilson CI + comfort v2; 2–0 picks cannot outrank established picks on a perfect raw rate alone | `app.js → wilsonLowerBound`, `tendencies` |
 | **Fearless as a series, not a toggle** — per-game picks for both teams, thin-role warnings, save/deny list, per-game breakdown + series win heuristic | app §4, `fearlessSeries` / `seriesWinHeuristic` |
 | **Per-game macro timeline** — first Herald/Dragon/Blood + winner + duration for each of the 12 sample games, with win/objective counts, avg duration (31.3 min) and longest first-Herald streak (Northgate ×3). Per-game sequence, not minute-by-minute (no objective timestamps exist in the data) | app §8, `macroTimeline` / `timelineSummary` |
 | **GRID drop-in** — raw matches → aggregates → import, one CLI, round-trip tested | `grid/aggregate.js` |

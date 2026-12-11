@@ -21,3 +21,8 @@ id_rsa*
 *secret*
 # Internal evaluation — local only, not part of the submission.
 EVALUATION.md
+
+# Local-only: demo video assets + browser handoff/status (not part of submission).
+demo/
+BROWSER-HANDOFF.md
+SUBMIT-STATUS.md

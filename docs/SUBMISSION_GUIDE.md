@@ -69,10 +69,9 @@ agent — every step needs Park's account or Park's machine.
    `.gitignore`, `.idea/`. Confirm `.idea/` is included (JetBrains
    tooling evidence, per the rules' encouragement).
 3. Deploy the demo — GitHub Pages (simplest, free):
-   - Repo → Settings → Pages → deploy from branch. Two options, both
-     verified to keep the "Load sample aggregates" button working:
-     (a) deploy the **repo root** — the button fetches
-     `../grid/output/*.csv` relative to `app/`; or (b) deploy folder
+   - Repo → Settings → Pages → deploy from branch. Two artifact layouts to verify locally; live Pages verification is pending (no live URL exists):
+     (a) deploy the **repo root** — the button first fetches
+     `grid-output/*.csv` relative to `app/`, with `../grid/output/*.csv` as fallback; or (b) deploy folder
      **`/app`** — the button fetches the bundled copy at
      `app/grid-output/*.csv`, which `scripts/sync-grid-output.js`
      keeps byte-identical to `grid/output/` (run it after every

@@ -163,7 +163,7 @@ eq(sharedTest.sharedBans[0].name, "Sejuani", "shared ban is Sejuani");
 eq(sharedTest.sharedBans[0].count, 2, "Sejuani is a top-3 ban vs 2 opponents");
 var bs = A.briefingSections(opp, []);
 check(bs.title.indexOf("Northgate") >= 0, "structured briefing titles the opponent");
-eq(bs.sections.length, 5, "structured briefing has 5 sections");
+eq(bs.sections.length, 3, "structured briefing has 3 short sections");
 check(bs.sections[0].text.indexOf("Sejuani") >= 0 && bs.sections[0].text.indexOf("2.6pp") >= 0,
   "briefing section 1 cites Sejuani and +2.6pp");
 eq(bs.topPicks.length, 3, "briefing top-picks bar data has 3 entries");

@@ -31,7 +31,7 @@ footer { max-width: 960px; margin: 0 auto; padding: 0 16px 24px; color: #9aa7b4;
 .bar-label { width: 110px; color: #9aa7b4; flex-shrink: 0; }
 .bar-track { flex: 1; height: 12px; background: #0e1116; border: 1px solid #2a3340; border-radius: 6px; overflow: hidden; }
 .bar-fill { height: 100%; background: #00c8c8; }
-.bar-val { width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
+.bar-val { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; }
 /* v0.2: Fearless game tabs + used picks */
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .tabs button { background: #222c38; color: #e8ecf1; font-weight: 400; }
@@ -61,7 +61,7 @@ label { display: inline-block; margin-right: 12px; }
   header .sub { display: none; }
   .badge { background: #fff; color: #000; border: 1px solid #000; }
   main { max-width: none; padding: 0; }
-  main section.card:not(#briefingCard), footer, button { display: none !important; }
+  header, main section.card:not(#briefingCard), footer, button, #copyStatus, #briefingCard > .hint { display: none !important; }
   #briefingCard { border: none; padding: 0; background: #fff; }
   #briefingCard h2, .briefing h3, .briefing h4 { color: #000; }
   .briefing .hint { color: #333; }

@@ -7,6 +7,8 @@ screen at 1080p, cursor visible, no background music under narration
 the "Show" lines. Every number on screen is synthetic sample data —
 the video opens with that label on screen, so say it once at 0:00.
 
+**GRID pending.** This is a rule-based briefing with Wilson small-sample honesty.
+
 ## 0:00–0:20 — Problem (20s)
 
 **Show:** App open on §1. The SAMPLE DATA badge is visible. Cut to a
@@ -24,19 +26,19 @@ Everything you'll see uses clearly-labelled sample data."
 **Show:** Select opponent "Northgate". Scroll the tendency table; hover
 the Wilson CI column. Click through to §3 ban recommendations.
 
-**Say:** "Pick the opponent and you get their real tendencies — pick
-rate, win rate, and a 95% confidence interval on every win rate, so a
+**Say:** "Pick the opponent and you get their sample tendencies — pick
+rate, win rate, and a 95% confidence interval using each champion’s pick count, so a
 two-game fluke can't outrank a pick they've won twelve times. The top
 three bans each cite their numbers: Sejuani, picked in seventy-one
-percent of games, with a heuristic impact of about two and a half points (verified: +2.6pp from `banImpactHeuristic`). And the
+percent of twenty-four sample games (17 picks / 24 games), with a heuristic impact of about two and a half points (verified: +2.6pp from `banImpactHeuristic`). And the
 app tells you which roles they're weakest in — draft into the weak side,
 don't mirror their strength."
 
 ## 1:00–1:40 — Fearless Draft (40s)
 
-**Show:** §4. Click Game 1 tab, toggle "Their picks", mark Sejuani + Renekton; toggle "Our picks", mark Azir. Point at the series win heuristic moving to 53.2% and the per-game breakdown row (pool left, their best remaining pick). Switch to Game 2, mark 5 more. Point at the remaining-pool line and the thin-role warning; point at the save list.
+**Show:** §4. Click Game 1 tab, toggle "Their picks", mark Sejuani + Renekton; toggle "Our picks", mark Azir. Point at the series win heuristic moving to 53.2% (input n=24 sample games; no observed series-win denominator) and the per-game breakdown row (pool left, their best remaining pick). Switch to Game 2, mark 5 more. Point at the remaining-pool line and the thin-role warning; point at the save list.
 
-**Say:** "Fearless is where series are lost. Mark Game 1's picks — theirs and ours separately — and the pool shrinks in front of you, with a warning before a role runs dry in Game 3. The series win heuristic moves only as their comfort pool is exhausted — Sejuani and Renekton gone puts us at about fifty-three percent — and the save list shows their best picks that are still available, so you know what to deny or answer instead of discovering it too late."
+**Say:** "Fearless is where series are lost. Mark Game 1's picks — theirs and ours separately — and the pool shrinks in front of you, with a warning before a role runs dry in Game 3. The series win heuristic moves only as their comfort pool is exhausted — Sejuani and Renekton gone puts us at about fifty-three percent (input: twenty-four sample games; a heuristic, not an observed series win rate) — and the save list shows their best picks that are still available, so you know what to deny or answer instead of discovering it too late."
 
 ## 1:40–2:20 — Briefing & GRID (40s)
 
@@ -63,15 +65,14 @@ repo."
 app's §1, full page.
 
 **Say:** "Built in WebStorm as a JetBrains IDE project — zero
-dependencies, no network calls except loading the sample aggregates on demand, every recommendation auditable in the
-code. C9 Draft Room: stop prepping in spreadsheets, and stop losing
+dependencies. No network calls except the on-demand "Load sample aggregates" fetch (same-origin CSVs). Every recommendation is auditable in the code. C9 Draft Room: stop prepping in spreadsheets, and stop losing
 Game 3 to a pool you already burned. Category 2, Cloud9 x JetBrains."
 
 ## Shot list (recording checklist)
 
 - [ ] 0:00 label: SAMPLE DATA badge visible in frame 1
 - [ ] Tendency table: CI column readable at 1080p (zoom to 125% if needed)
-- [ ] Fearless: Game 1 + Game 2 picks marked, warning + save list visible; series win heuristic + per-game breakdown row visible (53.2% after Sejuani + Renekton)
+- [ ] Fearless: Game 1 + Game 2 picks marked, warning + save list visible; series win heuristic + per-game breakdown row visible (53.2% (input n=24 sample games; no observed series-win denominator) after Sejuani + Renekton)
 - [ ] Macro timeline (§8): 12 game rows + summary line visible (avg 31.3 min, Herald streak ×3)
 - [ ] Briefing download: the `.md` file lands in Downloads (show it)
 - [ ] GRID load: badge changes to "SAMPLE GRID AGGREGATES", table updates

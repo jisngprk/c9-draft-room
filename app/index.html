@@ -38,7 +38,7 @@
     <thead><tr><th>Champion</th><th>Role</th><th>Picks</th><th>Pick rate</th><th>Win rate</th><th>Win rate 95% CI</th><th>Ban rate</th><th>Comfort</th><th>Sample</th></tr></thead>
     <tbody></tbody>
   </table>
-  <p class="hint">Win-rate CI is a Wilson 95% interval: a 2–0 pick shows 100% raw but a wide interval, so it can't outrank a high-volume pick. Comfort v2 = pick rate × 0.5 + Wilson lower bound × 0.35 + (1 − ban rate) × 0.15. Formula in <code>app.js</code> → <code>tendencies</code>.</p>
+  <p class="hint">Win-rate CI is a Wilson 95% interval: a 2–0 pick shows 100% raw (2 wins / 2 picks) but a wide interval, so it can't outrank a high-volume pick. Comfort v2 = pick rate × 0.5 + Wilson lower bound × 0.35 + (1 − ban rate) × 0.15. Formula in <code>app.js</code> → <code>tendencies</code>.</p>
 </section>
 
 <section class="card">
@@ -138,7 +138,7 @@
   }
   oppOptions();
 
-  function macroBar(label, frac) {
+  function macroBar(label, frac, games) {
     var wrap = document.createElement("div");
     wrap.className = "bar-row";
     var lab = document.createElement("span"); lab.className = "bar-label"; lab.textContent = label;
@@ -146,7 +146,7 @@
     var fill = document.createElement("div"); fill.className = "bar-fill";
     fill.style.width = Math.round(frac * 100) + "%";
     track.appendChild(fill);
-    var val = document.createElement("span"); val.className = "bar-val"; val.textContent = A.pct(frac);
+    var val = document.createElement("span"); val.className = "bar-val"; val.textContent = games ? A.pct(frac) + " (n=" + games + ")" : frac.toFixed(2);
     wrap.appendChild(lab); wrap.appendChild(track); wrap.appendChild(val);
     return wrap;
   }
@@ -157,19 +157,19 @@
     var m = opp.macro;
     document.getElementById("oppMacro").textContent =
       "Macro — first Herald " + A.pct(m.firstHerald) + " · first Dragon " + A.pct(m.firstDragon) +
-      " · first blood " + A.pct(m.firstBlood) + " · avg game " + (m.avgGameMin || "—") + " min · " + m.objective;
+      " · first blood " + A.pct(m.firstBlood) + " · avg game " + (m.avgGameMin || "—") + " min · n=" + opp.games + " games (rounded SAMPLE macro rates in built-in data) · " + m.objective;
     var bars = document.getElementById("macroBars"); bars.innerHTML = "";
-    bars.appendChild(macroBar("First Herald", m.firstHerald));
-    bars.appendChild(macroBar("First Dragon", m.firstDragon));
-    bars.appendChild(macroBar("First Blood", m.firstBlood));
+    bars.appendChild(macroBar("First Herald", m.firstHerald, opp.games));
+    bars.appendChild(macroBar("First Dragon", m.firstDragon, opp.games));
+    bars.appendChild(macroBar("First Blood", m.firstBlood, opp.games));
     var tb = document.querySelector("#tendTable tbody");
     tb.innerHTML = "";
     A.tendencies(opp).forEach(function (t) {
       var tr = document.createElement("tr");
       var conf = t.confidence === "low" ? "⚠ low" : t.confidence;
       tr.innerHTML = "<td>" + t.name + "</td><td>" + t.role + "</td><td>" + t.picks + "/" + t.games +
-        "</td><td>" + A.pct(t.pickRate) + "</td><td>" + A.pct(t.winRate) + "</td><td>" +
-        A.pct(t.wilsonLow) + "–" + A.pct(t.wilsonHigh) + "</td><td>" + A.pct(t.banRate) +
+        "</td><td>" + A.pct(t.pickRate) + " (n=" + t.games + ")</td><td>" + A.pct(t.winRate) + " (" + t.wins + "/" + t.picks + ")" + "</td><td>" +
+        A.pct(t.wilsonLow) + "–" + A.pct(t.wilsonHigh) + " (n=" + t.picks + ")</td><td>" + A.pct(t.banRate) + " (n=" + t.games + ")" +
         "</td><td>" + t.comfort.toFixed(2) + "</td><td>" + conf + "</td>";
       if (t.confidence === "low") tr.title = t.warning;
       tb.appendChild(tr);
@@ -205,11 +205,11 @@
     var meta = document.createElement("p"); meta.className = "hint"; meta.textContent = bs.meta; host.appendChild(meta);
     var mac = document.createElement("p"); mac.textContent = bs.macroLine; host.appendChild(mac);
     if (bs.evidenceNote) { var ev = document.createElement("p"); ev.className = "warn"; ev.textContent = "Evidence note: " + bs.evidenceNote; host.appendChild(ev); }
-    var tp = document.createElement("h4"); tp.textContent = "Top comfort picks"; host.appendChild(tp);
+    var tp = document.createElement("p"); tp.textContent = "Top comfort picks"; host.appendChild(tp);
     bs.topPicks.forEach(function (p) {
       host.appendChild(macroBar(p.name + " (" + p.role + ")", p.comfort));
       var d = document.createElement("p"); d.className = "hint";
-      d.textContent = "Comfort " + p.comfort.toFixed(2) + " · pick rate " + A.pct(p.pickRate) +
+      d.textContent = "Comfort " + p.comfort.toFixed(2) + " · pick rate " + A.pct(p.pickRate) + " (" + p.picks + "/" + opp.games + " games)" +
         " · win rate " + A.pct(p.winRate) + " (" + p.wins + "/" + p.picks +
         ", 95% Wilson CI " + A.pct(p.wilsonLow) + "–" + A.pct(p.wilsonHigh) + ")";
       host.appendChild(d);
@@ -222,7 +222,7 @@
       "% series win chance (heuristic, not a model) — " + bs.seriesWin.explanation; host.appendChild(sw);
     var ft = document.createElement("p"); ft.className = "hint"; ft.textContent = bs.footer; host.appendChild(ft);
     var src = document.createElement("p"); src.className = "hint";
-    src.textContent = (dataSource === "sample" ? "SAMPLE DATA — synthetic demo numbers. " : "") +
+    src.textContent = (/SAMPLE/i.test(dataSource) ? "SAMPLE DATA — synthetic demo numbers. " : "") +
       "C9 Draft Room v" + A.version + " · Generated " + new Date().toLocaleDateString();
     host.appendChild(src);
   }
@@ -291,7 +291,7 @@
     for (var g = 0; g < 5; g++) {
       (function (gi) {
         var b = document.createElement("button");
-        b.type = "button"; b.textContent = "Game " + (gi + 1) + " (" + pickedByGame[gi].ours.length + pickedByGame[gi].theirs.length + " picks)";
+        b.type = "button"; b.textContent = "Game " + (gi + 1) + " (" + (pickedByGame[gi].ours.length + pickedByGame[gi].theirs.length) + " picks)";
         b.className = gi === currentGame ? "active" : "";
         b.onclick = function () { currentGame = gi; gameSel.value = String(gi + 1); renderFearless(); };
         tabs.appendChild(b);
@@ -350,7 +350,7 @@
       });
       table.appendChild(tb); det.appendChild(table);
       var note = document.createElement("p"); note.className = "hint";
-      note.textContent = "*Series win = 50% + 50 × opponent top-3 comfort exhausted (heuristic, not a model).";
+      note.textContent = "*Input n=" + currentOpp.games + " games; no observed series-win denominator. Series win = 50% + 50 × opponent top-3 comfort exhausted (heuristic, not a model).";
       det.appendChild(note);
     }
   }
@@ -367,7 +367,7 @@
     // Copy the canonical .md text (same numbers as the structured view).
     var text = A.antiStrat(currentOpp, pickedByGame);
     var st = document.getElementById("copyStatus");
-    function done(msg) { st.textContent = msg; }
+    function done(msg) { st.textContent = msg; document.getElementById("copyBrief").textContent = msg.indexOf("Copied") === 0 ? "Copied ✓" : "Copy briefing"; }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () { done("Copied — paste it into your prep doc."); },
         function () { fallbackCopy(text, done); });
@@ -379,7 +379,7 @@
     var ta = document.createElement("textarea");
     ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta); ta.select();
-    try { document.execCommand("copy"); done("Briefing selected — press Ctrl/Cmd+C to copy (clipboard API unavailable here)."); }
+    try { done(document.execCommand("copy") ? "Copied ✓ — paste it into your prep doc." : "Copy failed here — use Download briefing (.md) instead."); }
     catch (e) { done("Copy failed here — use Download briefing (.md) instead."); }
     document.body.removeChild(ta);
   }
